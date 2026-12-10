@@ -1,0 +1,24 @@
+{
+  "name": "tenantos-module3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TenantOS Module 3 - Tenant Workspace & Data Management (MERN)",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:client": "npm run dev --workspace=client",
+    "build": "npm run build --workspace=client",
+    "test": "npm test --workspace=server",
+    "test:e2e": "node scripts/e2e.mjs",
+    "demo:reset": "npm run demo:reset --workspace=server",
+    "demo:seed": "npm run demo:seed --workspace=server"
+  },
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.0.1",
+    "playwright": "^1.65.2"
+  }
+}

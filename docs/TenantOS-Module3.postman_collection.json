@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "TenantOS Module 3 API",
+    "description": "Postman collection for TenantOS Module 3 (Tenant Workspace & Data Management)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "projectId", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "serviceApiKey", "value": "dev-internal-metrics-key" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Organization",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationName\": \"Acme Labs\",\n  \"name\": \"Ada Lovelace\",\n  \"email\": \"ada@acmelabs.io\",\n  \"password\": \"StrongPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ada@acmelabs.io\",\n  \"password\": \"StrongPass123!\",\n  \"rememberMe\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Session Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/session" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "List Projects",
+          "request": { "method": "GET", "url": "{{baseUrl}}/projects?page=1&limit=10" }
+        },
+        {
+          "name": "Create Project",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/projects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Q4 Billing Migration\",\n  \"description\": \"Migrate tenant billing hooks\",\n  \"status\": \"Planned\",\n  \"priority\": \"High\",\n  \"tags\": [\"Backend\", \"Urgent\"],\n  \"estimatedHours\": 12\n}"
+            }
+          }
+        },
+        {
+          "name": "Patch Project Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/projects/{{projectId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"In Progress\"\n}" }
+          }
+        },
+        {
+          "name": "Archive Project (Soft Delete)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/projects/{{projectId}}" }
+        },
+        {
+          "name": "Restore Archived Project",
+          "request": { "method": "POST", "url": "{{baseUrl}}/projects/{{projectId}}/restore" }
+        },
+        {
+          "name": "Permanent Delete Project",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/projects/{{projectId}}/permanent" }
+        },
+        {
+          "name": "Export Projects CSV",
+          "request": { "method": "GET", "url": "{{baseUrl}}/projects/export" }
+        }
+      ]
+    },
+    {
+      "name": "Workspace & Reports",
+      "item": [
+        {
+          "name": "Workspace Summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/workspace/summary" }
+        },
+        {
+          "name": "Workspace Trends",
+          "request": { "method": "GET", "url": "{{baseUrl}}/workspace/trends" }
+        },
+        {
+          "name": "Workspace Workload",
+          "request": { "method": "GET", "url": "{{baseUrl}}/workspace/workload" }
+        },
+        {
+          "name": "My Work",
+          "request": { "method": "GET", "url": "{{baseUrl}}/workspace/my-work" }
+        },
+        {
+          "name": "Workspace Activity",
+          "request": { "method": "GET", "url": "{{baseUrl}}/workspace/activity?page=1&limit=20" }
+        },
+        {
+          "name": "Internal Tenant Metrics (Module 4)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-service-api-key", "value": "{{serviceApiKey}}" }],
+            "url": "{{baseUrl}}/internal/tenant-metrics"
+          }
+        }
+      ]
+    }
+  ]
+}

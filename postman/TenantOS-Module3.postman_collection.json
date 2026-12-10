@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "TenantOS - Module 3 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Tenant Workspace & Data Management APIs with strict multi-tenant JWT isolation"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "recordId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Mock Auth - List Demo Accounts",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/mock-auth/accounts"
+      }
+    },
+    {
+      "name": "Mock Auth - Issue Token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"<PASTE_USER_ID_FROM_ACCOUNTS>\"\n}"
+        },
+        "url": "{{baseUrl}}/mock-auth/token"
+      }
+    },
+    {
+      "name": "Workspace Summary",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/workspace/summary"
+      }
+    },
+    {
+      "name": "List Records",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/records?page=1&limit=10&sortBy=updatedAt&sortOrder=desc"
+      }
+    },
+    {
+      "name": "Create Record",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Tenant Isolation Verification\",\n  \"description\": \"Created via Postman\",\n  \"status\": \"Planned\",\n  \"priority\": \"High\"\n}"
+        },
+        "url": "{{baseUrl}}/records"
+      }
+    },
+    {
+      "name": "Get Record By ID",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/records/{{recordId}}"
+      }
+    },
+    {
+      "name": "Update Record (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"In Progress\"\n}"
+        },
+        "url": "{{baseUrl}}/records/{{recordId}}"
+      }
+    },
+    {
+      "name": "Delete Record",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/records/{{recordId}}"
+      }
+    }
+  ]
+}
