@@ -148,7 +148,7 @@ const DashboardCharts = memo(function DashboardCharts({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Created vs Completed 30 Days */}
       <div
-        className="rounded-2xl border p-6 shadow-card lg:col-span-7"
+        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-7"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -238,7 +238,7 @@ const DashboardCharts = memo(function DashboardCharts({
 
       {/* Priority Split Donut */}
       <div
-        className="rounded-2xl border p-6 shadow-card lg:col-span-5"
+        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-5"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div>
@@ -313,7 +313,7 @@ const DashboardCharts = memo(function DashboardCharts({
 
       {/* Projects by Status */}
       <div
-        className="rounded-2xl border p-6 shadow-card lg:col-span-6"
+        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-6"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div>
@@ -369,7 +369,7 @@ const DashboardCharts = memo(function DashboardCharts({
 
       {/* Workload per Team Member */}
       <div
-        className="rounded-2xl border p-6 shadow-card lg:col-span-6"
+        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-6"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -751,7 +751,7 @@ export function DashboardPage() {
               key={card.label}
               type="button"
               onClick={() => setSelectedKpi(card)}
-              className="group rounded-2xl border p-5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-cardHover focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
+              className="card-interactive group rounded-2xl border p-5 text-left shadow-card focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: card.highlight ? 'var(--danger)' : 'var(--border)',

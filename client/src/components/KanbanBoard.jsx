@@ -52,10 +52,10 @@ function KanbanCard({ project, canEdit, onStatusChange }) {
       style={style}
       {...(canEdit ? listeners : {})}
       {...(canEdit ? attributes : {})}
-      className={`rounded-2xl border p-4 transition-shadow ${
+      className={`card-interactive rounded-2xl border p-4 ${
         canEdit ? 'cursor-grab active:cursor-grabbing' : ''
       } ${
-        isDragging ? 'z-30 rotate-1 opacity-95 shadow-cardHover ring-2 ring-[var(--accent)]' : 'shadow-sm hover:shadow-card'
+        isDragging ? 'z-30 rotate-1 opacity-95 shadow-cardHover ring-2 ring-[var(--accent)]' : 'shadow-sm'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -132,7 +132,7 @@ function KanbanCard({ project, canEdit, onStatusChange }) {
             onClick={() => prevStatus && onStatusChange(project._id, prevStatus)}
             aria-label={`Move ${project.title} back to ${prevStatus || 'previous'}`}
             title={prevStatus ? `Move to ${prevStatus}` : 'First column'}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition-colors hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-35"
+            className="btn-micro inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-35"
             style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -166,7 +166,7 @@ function KanbanCard({ project, canEdit, onStatusChange }) {
             onClick={() => nextStatus && onStatusChange(project._id, nextStatus)}
             aria-label={`Move ${project.title} forward to ${nextStatus || 'next'}`}
             title={nextStatus ? `Move to ${nextStatus}` : 'Last column'}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs transition-colors hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-35"
+            className="btn-micro inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-35"
             style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}
           >
             <ArrowRight className="h-3.5 w-3.5" />

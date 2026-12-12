@@ -251,7 +251,7 @@ export function ReportsPage() {
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-2xl border p-5 shadow-card"
+            className="card-elevated rounded-2xl border p-5 shadow-card"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <p
@@ -273,7 +273,7 @@ export function ReportsPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Status Pie Chart */}
           <div
-            className="rounded-2xl border p-5 shadow-card"
+            className="card-elevated rounded-2xl border p-5 shadow-card"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <h2 className="font-display text-base font-bold">Projects by Status</h2>
@@ -328,7 +328,7 @@ export function ReportsPage() {
 
           {/* Priority & Estimated Hours Bar Chart */}
           <div
-            className="rounded-2xl border p-5 shadow-card"
+            className="card-elevated rounded-2xl border p-5 shadow-card"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <h2 className="font-display text-base font-bold">

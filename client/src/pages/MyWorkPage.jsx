@@ -21,7 +21,7 @@ function ProjectGroup({ title, items, accentColor }) {
 
   return (
     <section
-      className="rounded-2xl border p-5 shadow-card"
+      className="card-elevated rounded-2xl border p-5 shadow-card"
       style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
     >
       <div className="mb-3 flex items-center justify-between">
@@ -45,7 +45,7 @@ function ProjectGroup({ title, items, accentColor }) {
           <Link
             key={proj._id}
             to={`/records/${proj._id}`}
-            className="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors hover:opacity-85"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[var(--surface-2)]"
           >
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
