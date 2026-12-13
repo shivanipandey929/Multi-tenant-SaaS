@@ -123,6 +123,8 @@ html[data-theme='dark'] {
 @layer base {
   html {
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   body {
@@ -140,6 +142,26 @@ html[data-theme='dark'] {
 
   * {
     border-color: var(--border);
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):hover:not(:disabled),
+  select:hover:not(:disabled),
+  textarea:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+
+  input:not([type='checkbox']):not([type='radio']):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--ring-focus);
+    box-shadow: 0 0 0 3px var(--primary-soft);
   }
 
   /* Override Chrome / Edge autofill background in both light and dark modes */
@@ -165,6 +187,8 @@ html[data-theme='dark'] {
   *::-webkit-scrollbar-thumb {
     background: var(--border-strong);
     border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
   }
   *::-webkit-scrollbar-thumb:hover {
     background: var(--muted);
