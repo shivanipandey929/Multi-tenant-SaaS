@@ -376,25 +376,29 @@ export function ReportsPage() {
         </div>
       ) : records.length === 0 ? (
         <div
-          className="rounded-2xl border p-12 text-center shadow-card"
+          className="animate-page-enter rounded-2xl border p-12 text-center shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <BarChart3 className="mx-auto h-10 w-10" style={{ color: 'var(--muted)' }} />
-          <h3 className="mt-3 font-display text-lg font-bold">No matching projects</h3>
+          <h3 className="mt-3 font-display text-lg font-bold tracking-tight">No matching projects</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
             Adjust the report filters to include projects.
           </p>
         </div>
       ) : (
         <div
-          className="overflow-x-auto rounded-2xl border shadow-card"
+          className="animate-page-enter overflow-x-auto rounded-2xl border shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <table className="w-full text-left text-sm">
             <thead>
               <tr
                 className="border-b text-xs font-bold uppercase tracking-wider"
-                style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
+                style={{
+                  backgroundColor: 'var(--surface-2)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--muted)',
+                }}
               >
                 <th className="px-5 py-3.5">Project</th>
                 <th className="px-4 py-3.5">Status</th>
@@ -407,7 +411,7 @@ export function ReportsPage() {
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
               {records.map((r) => (
-                <tr key={r._id}>
+                <tr key={r._id} className="table-row-hover">
                   <td className="px-5 py-3.5 font-semibold">{r.title}</td>
                   <td className="px-4 py-3.5">
                     <StatusBadge status={r.status} />
@@ -440,7 +444,7 @@ export function ReportsPage() {
                           }}
                         />
                       </div>
-                      <span className="text-xs font-bold">{r.progress ?? 0}%</span>
+                      <span className="text-xs font-bold tabular-nums">{r.progress ?? 0}%</span>
                     </div>
                   </td>
                   <td className="px-5 py-3.5" style={{ color: 'var(--muted)' }}>

@@ -184,12 +184,15 @@ export function ActivityPage() {
         </div>
       ) : (
         <div
-          className="overflow-hidden rounded-2xl border shadow-card"
+          className="animate-page-enter overflow-hidden rounded-2xl border shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="divide-y px-5" style={{ borderColor: 'var(--border)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
             {items.map((act) => (
-              <div key={act._id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+              <div
+                key={act._id}
+                className="table-row-hover flex flex-wrap items-start justify-between gap-3 px-5 py-4"
+              >
                 <div className="flex items-start gap-3">
                   <Avatar
                     name={act.userId?.name || 'Member'}

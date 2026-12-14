@@ -111,14 +111,14 @@ export function ArchivePage() {
         </div>
       ) : (
         <div
-          className="overflow-hidden rounded-2xl border shadow-card"
+          className="animate-page-enter overflow-hidden rounded-2xl border shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="divide-y px-5" style={{ borderColor: 'var(--border)' }}>
+          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
             {items.map((proj) => (
               <div
                 key={proj._id}
-                className="flex flex-wrap items-center justify-between gap-4 py-4"
+                className="table-row-hover flex flex-wrap items-center justify-between gap-4 px-5 py-4"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-sm font-bold">{proj.title}</p>
