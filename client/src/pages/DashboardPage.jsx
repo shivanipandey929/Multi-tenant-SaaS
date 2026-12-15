@@ -820,13 +820,16 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Overdue */}
         <div
-          className="rounded-2xl border p-6 shadow-card"
+          className="card-elevated rounded-2xl border p-6 shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+          <div
+            className="mb-4 flex items-center justify-between border-b pb-3.5"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-center gap-3">
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-xl"
+                className="flex h-9 w-9 items-center justify-center rounded-xl"
                 style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
               >
                 <AlertTriangle className="h-4 w-4" />
@@ -889,12 +892,15 @@ export function DashboardPage() {
 
         {/* Due in 7 Days */}
         <div
-          className="rounded-2xl border p-6 shadow-card"
+          className="card-elevated rounded-2xl border p-6 shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="mb-4 flex items-center gap-2.5">
+          <div
+            className="mb-4 flex items-center gap-3 border-b pb-3.5"
+            style={{ borderColor: 'var(--border)' }}
+          >
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-xl"
+              className="flex h-9 w-9 items-center justify-center rounded-xl"
               style={{ backgroundColor: 'var(--warning-soft)', color: 'var(--warning)' }}
             >
               <CalendarClock className="h-4 w-4" />
@@ -944,13 +950,16 @@ export function DashboardPage() {
 
         {/* My Assigned Projects */}
         <div
-          className="rounded-2xl border p-6 shadow-card"
+          className="card-elevated rounded-2xl border p-6 shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+          <div
+            className="mb-4 flex items-center justify-between border-b pb-3.5"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-center gap-3">
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-xl"
+                className="flex h-9 w-9 items-center justify-center rounded-xl"
                 style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary)' }}
               >
                 <UserCheck className="h-4 w-4" />
@@ -1005,12 +1014,15 @@ export function DashboardPage() {
 
         {/* Recent Activity */}
         <div
-          className="rounded-2xl border p-6 shadow-card"
+          className="card-elevated rounded-2xl border p-6 shadow-card"
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
-          <div className="mb-4 flex items-center gap-2.5">
+          <div
+            className="mb-4 flex items-center gap-3 border-b pb-3.5"
+            style={{ borderColor: 'var(--border)' }}
+          >
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-xl"
+              className="flex h-9 w-9 items-center justify-center rounded-xl"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
             >
               <ActivityIcon className="h-4 w-4" />

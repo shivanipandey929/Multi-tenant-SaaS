@@ -428,7 +428,7 @@ export function Layout() {
             borderColor: 'var(--border)',
           }}
         >
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -525,6 +525,12 @@ export function Layout() {
                 )}
               </button>
 
+              <span
+                className="hidden h-6 w-px sm:inline-block"
+                style={{ backgroundColor: 'var(--border)' }}
+                aria-hidden="true"
+              />
+
               <NavLink
                 to="/records/new"
                 className="hidden min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.98] sm:inline-flex"
@@ -540,7 +546,7 @@ export function Layout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-6 md:pb-8 lg:px-8"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 pb-24 focus:outline-none sm:px-6 md:pb-10 lg:px-8"
         >
           <div className="animate-page-enter">
             <Suspense
