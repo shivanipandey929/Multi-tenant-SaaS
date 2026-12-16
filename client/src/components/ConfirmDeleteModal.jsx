@@ -14,7 +14,7 @@ export function ConfirmDeleteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-md sm:items-center sm:p-4"
       style={{ backgroundColor: 'var(--overlay)' }}
       role="dialog"
       aria-modal="true"
@@ -22,10 +22,10 @@ export function ConfirmDeleteModal({
       onClick={() => !isDeleting && onCancel()}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl border p-6 shadow-cardHover sm:rounded-2xl"
+        className="modal-panel w-full max-w-md rounded-t-2xl border p-5 sm:rounded-2xl sm:p-6"
         style={{
           backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
+          borderColor: 'var(--border-strong)',
           color: 'var(--text)',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -68,7 +68,7 @@ export function ConfirmDeleteModal({
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="min-h-[44px] rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all hover:bg-[var(--surface-2)] active:scale-[0.98] disabled:opacity-50"
+            className="btn-micro min-h-[44px] rounded-xl border px-4 py-2.5 text-sm font-semibold hover:bg-[var(--surface-2)] disabled:opacity-50"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border-strong)',
@@ -81,7 +81,7 @@ export function ConfirmDeleteModal({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
+            className="btn-micro min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm disabled:opacity-50"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             {isDeleting ? 'Processing...' : confirmLabel}

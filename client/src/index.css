@@ -236,10 +236,22 @@ html[data-theme='dark'] {
 
   .btn-micro:hover:not(:disabled) {
     transform: translateY(-1px);
+    box-shadow: 0 4px 12px -4px rgba(91, 53, 213, 0.24);
   }
 
   .btn-micro:active:not(:disabled) {
     transform: translateY(0) scale(0.97);
+    box-shadow: none;
+  }
+
+  .modal-panel {
+    box-shadow: var(--shadow-card-hover);
+    animation: pageEnter 0.18s ease-out;
+  }
+
+  .dropdown-surface {
+    box-shadow: var(--shadow-card-hover);
+    animation: pageEnter 0.15s ease-out;
   }
 
   .table-row-hover {

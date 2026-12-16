@@ -14,7 +14,7 @@ export function ShortcutsModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-md sm:items-center sm:p-4"
       style={{ backgroundColor: 'var(--overlay)' }}
       role="dialog"
       aria-modal="true"
@@ -22,10 +22,10 @@ export function ShortcutsModal({ isOpen, onClose }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl border p-6 shadow-cardHover sm:rounded-2xl"
+        className="modal-panel w-full max-w-md rounded-t-2xl border p-5 sm:rounded-2xl sm:p-6"
         style={{
           backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
+          borderColor: 'var(--border-strong)',
           color: 'var(--text)',
         }}
         onClick={(e) => e.stopPropagation()}

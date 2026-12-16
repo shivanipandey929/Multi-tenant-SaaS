@@ -75,7 +75,7 @@ export function NotificationBell() {
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Notifications"
         aria-expanded={open}
-        className="relative flex h-11 w-11 items-center justify-center rounded-xl border transition-colors hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
+        className="btn-micro relative flex h-11 w-11 items-center justify-center rounded-xl border hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
@@ -95,10 +95,10 @@ export function NotificationBell() {
 
       {open && (
         <div
-          className="fixed left-4 right-4 top-16 z-40 overflow-hidden rounded-2xl border shadow-cardHover sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96"
+          className="dropdown-surface fixed left-4 right-4 top-16 z-40 overflow-hidden rounded-2xl border sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96"
           style={{
             backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
+            borderColor: 'var(--border-strong)',
             color: 'var(--text)',
           }}
         >
