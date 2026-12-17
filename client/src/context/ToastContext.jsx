@@ -33,10 +33,12 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={toast.id}
-              className="flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-cardHover transition-all"
+              className="toast-card flex items-start gap-3 rounded-2xl border px-4 py-3.5 backdrop-blur-md transition-all"
               style={{
                 backgroundColor: isError ? 'var(--danger-soft)' : 'var(--primary-deep)',
                 borderColor: isError ? 'var(--danger)' : 'var(--border-strong)',
+                borderLeftWidth: '4px',
+                borderLeftColor: isError ? 'var(--danger)' : 'var(--success)',
                 color: isError ? 'var(--danger)' : 'var(--primary-contrast)',
               }}
             >
@@ -45,11 +47,11 @@ export function ToastProvider({ children }) {
               ) : (
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--success)' }} />
               )}
-              <p className="flex-1 text-sm font-semibold">{toast.message}</p>
+              <p className="flex-1 text-sm font-semibold leading-snug">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismissToast(toast.id)}
-                className="min-h-[32px] min-w-[32px] rounded-lg p-1 opacity-80 hover:opacity-100"
+                className="btn-micro min-h-[32px] min-w-[32px] rounded-lg p-1 opacity-80 hover:bg-white/10 hover:opacity-100"
                 aria-label="Close notification"
               >
                 <X className="h-4 w-4" />

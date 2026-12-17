@@ -229,7 +229,7 @@ export function Layout() {
                 boxShadow: isActive && !isRail ? 'inset 3px 0 0 var(--highlight)' : undefined,
               })}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
               {!isRail && <span className="flex-1 truncate">{item.label}</span>}
               {!isRail && item.badge && (
                 <span
@@ -581,7 +581,10 @@ export function Layout() {
           to="/"
           end
           className={bottomNavClass}
-          style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--muted)' })}
+          style={({ isActive }) => ({
+            color: isActive ? 'var(--accent)' : 'var(--muted)',
+            boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+          })}
         >
           <LayoutDashboard className="h-5 w-5" />
           Dashboard
@@ -589,14 +592,17 @@ export function Layout() {
         <NavLink
           to="/records"
           className={bottomNavClass}
-          style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--muted)' })}
+          style={({ isActive }) => ({
+            color: isActive ? 'var(--accent)' : 'var(--muted)',
+            boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+          })}
         >
           <FolderKanban className="h-5 w-5" />
           Projects
         </NavLink>
         <NavLink to="/records/new" className={bottomNavClass} aria-label="New Project">
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white shadow"
+            className="btn-micro flex h-9 w-9 items-center justify-center rounded-full text-white shadow"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <Plus className="h-5 w-5" />
@@ -607,7 +613,10 @@ export function Layout() {
             to="/team"
             end
             className={bottomNavClass}
-            style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--muted)' })}
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--accent)' : 'var(--muted)',
+              boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+            })}
           >
             <Users className="h-5 w-5" />
             Team
@@ -617,7 +626,10 @@ export function Layout() {
             to="/my-work"
             end
             className={bottomNavClass}
-            style={({ isActive }) => ({ color: isActive ? 'var(--accent)' : 'var(--muted)' })}
+            style={({ isActive }) => ({
+              color: isActive ? 'var(--accent)' : 'var(--muted)',
+              boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+            })}
           >
             <CheckSquare className="h-5 w-5" />
             My Work
