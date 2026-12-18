@@ -671,7 +671,7 @@ export function DashboardPage() {
 
         <Link
           to="/records"
-          className="inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all hover:bg-[var(--surface-2)] active:scale-[0.98] sm:self-auto"
+          className="btn-micro group inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border px-4 py-2.5 text-sm font-semibold hover:bg-[var(--surface-2)] sm:self-auto"
           style={{
             backgroundColor: 'var(--surface)',
             borderColor: 'var(--border-strong)',
@@ -679,7 +679,7 @@ export function DashboardPage() {
           }}
         >
           Open Projects
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>
 
@@ -843,7 +843,7 @@ export function DashboardPage() {
             </div>
             <Link
               to="/records?quickFilter=overdue"
-              className="text-xs font-bold hover:underline"
+              className="link-underline text-xs font-bold"
               style={{ color: 'var(--accent)' }}
             >
               View all
@@ -973,7 +973,7 @@ export function DashboardPage() {
             </div>
             <Link
               to={`/records?assignedTo=${user?._id || ''}`}
-              className="text-xs font-bold hover:underline"
+              className="link-underline text-xs font-bold"
               style={{ color: 'var(--accent)' }}
             >
               View all

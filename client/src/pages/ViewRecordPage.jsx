@@ -256,7 +256,7 @@ export function ViewRecordPage() {
   if (recordQuery.isError) {
     return (
       <div
-        className="mx-auto max-w-3xl rounded-2xl border p-6"
+        className="mx-auto max-w-3xl rounded-2xl border border-l-4 p-6 shadow-card"
         style={{
           backgroundColor: 'var(--danger-soft)',
           borderColor: 'var(--danger)',
@@ -298,11 +298,11 @@ export function ViewRecordPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/records"
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold hover:underline"
+          className="group inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold"
           style={{ color: 'var(--primary)' }}
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Projects
+          <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
+          <span className="link-underline">Back to Projects</span>
         </Link>
 
         <div className="flex items-center gap-2">
