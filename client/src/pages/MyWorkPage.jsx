@@ -48,7 +48,7 @@ function ProjectGroup({ title, items, accentColor }) {
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[var(--surface-2)]"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
+              <p className="link-underline inline-block max-w-full truncate text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
                 {proj.title}
               </p>
               <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
@@ -137,7 +137,7 @@ export function MyWorkPage() {
         </div>
       ) : myWorkQuery.isError ? (
         <div
-          className="rounded-2xl border p-6"
+          className="rounded-2xl border border-l-4 p-6 shadow-card"
           style={{
             backgroundColor: 'var(--danger-soft)',
             borderColor: 'var(--danger)',

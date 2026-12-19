@@ -485,8 +485,11 @@ export function ViewRecordPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-bold transition-colors"
+                className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-t-xl border-b-2 px-4 py-2 text-sm font-bold transition-colors ${
+                  active ? '' : 'hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+                }`}
                 style={{
+                  backgroundColor: active ? 'var(--primary-soft)' : 'transparent',
                   borderBottomColor: active ? 'var(--accent)' : 'transparent',
                   color: active ? 'var(--text-strong)' : 'var(--muted)',
                 }}

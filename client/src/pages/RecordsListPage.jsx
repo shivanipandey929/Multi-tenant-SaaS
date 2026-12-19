@@ -638,7 +638,7 @@ export function RecordsListPage() {
         </div>
       ) : recordsQuery.isError ? (
         <div
-          className="rounded-2xl border p-6"
+          className="rounded-2xl border border-l-4 p-6 shadow-card"
           style={{
             backgroundColor: 'var(--danger-soft)',
             borderColor: 'var(--danger)',
@@ -653,7 +653,7 @@ export function RecordsListPage() {
           <button
             type="button"
             onClick={() => recordsQuery.refetch()}
-            className="mt-4 min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-white"
+            className="btn-micro mt-4 min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-white"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             Try Again
