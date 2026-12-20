@@ -165,7 +165,7 @@ export function ActivityPage() {
           <button
             type="button"
             onClick={() => activityQuery.refetch()}
-            className="mt-3 min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold text-white"
+            className="btn-micro mt-3 min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold text-white"
             style={{ backgroundColor: 'var(--danger)' }}
           >
             Retry
@@ -210,7 +210,7 @@ export function ActivityPage() {
                       {act.projectId ? (
                         <Link
                           to={`/records/${act.projectId}`}
-                          className="font-bold hover:underline"
+                          className="link-underline font-bold"
                           style={{ color: 'var(--primary)' }}
                         >
                           {act.projectTitle}

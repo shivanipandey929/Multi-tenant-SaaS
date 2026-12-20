@@ -77,7 +77,7 @@ export function ArchivePage() {
         </div>
       ) : archiveQuery.isError ? (
         <div
-          className="rounded-2xl border p-6"
+          className="rounded-2xl border border-l-4 p-6 shadow-card"
           style={{
             backgroundColor: 'var(--danger-soft)',
             borderColor: 'var(--danger)',
@@ -92,7 +92,7 @@ export function ArchivePage() {
           <button
             type="button"
             onClick={() => archiveQuery.refetch()}
-            className="mt-3 min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold text-white"
+            className="btn-micro mt-3 min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold text-white"
             style={{ backgroundColor: 'var(--danger)' }}
           >
             Retry

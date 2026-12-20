@@ -361,7 +361,7 @@ export function ReportsPage() {
         />
       ) : recordsQuery.isError ? (
         <div
-          className="rounded-2xl border p-6"
+          className="rounded-2xl border border-l-4 p-6 shadow-card"
           style={{
             backgroundColor: 'var(--danger-soft)',
             borderColor: 'var(--danger)',
