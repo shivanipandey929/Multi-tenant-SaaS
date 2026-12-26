@@ -116,7 +116,7 @@ export function LoginPage() {
 
           <Link
             to="/forgot-password"
-            className="inline-flex min-h-[40px] items-center text-sm font-bold hover:underline"
+            className="link-underline inline-flex min-h-[36px] items-center text-sm font-bold"
             style={{ color: 'var(--primary)' }}
           >
             Forgot password?
@@ -126,11 +126,11 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-50"
+          className="btn-micro group flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm disabled:opacity-50"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           {isSubmitting ? 'Signing in...' : 'Sign In'}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
         </button>
       </form>
 
@@ -141,7 +141,7 @@ export function LoginPage() {
         Setting up a new organization?{' '}
         <Link
           to="/register"
-          className="font-bold hover:underline"
+          className="link-underline font-bold"
           style={{ color: 'var(--primary)' }}
         >
           Register Organization

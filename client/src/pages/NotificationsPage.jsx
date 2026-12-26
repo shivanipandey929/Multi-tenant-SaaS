@@ -57,7 +57,9 @@ export function NotificationsPage() {
                 key={mode}
                 type="button"
                 onClick={() => setFilter(mode)}
-                className="min-h-[36px] rounded-lg px-3 py-1 text-xs font-bold capitalize transition-colors"
+                className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-bold capitalize transition-all ${
+                  filter === mode ? 'shadow-sm' : 'hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+                }`}
                 style={{
                   backgroundColor: filter === mode ? 'var(--primary)' : 'transparent',
                   color: filter === mode ? 'var(--primary-contrast)' : 'var(--muted)',
@@ -73,7 +75,7 @@ export function NotificationsPage() {
               type="button"
               onClick={() => markAllMutation.mutate()}
               disabled={markAllMutation.isPending}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
+              className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               <CheckCheck className="h-4 w-4" />
