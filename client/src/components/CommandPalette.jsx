@@ -89,7 +89,7 @@ export function CommandPalette({ isOpen, onClose, onOpenShortcuts }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-start sm:p-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-md sm:items-start sm:p-4 sm:pt-20"
       style={{ backgroundColor: 'var(--overlay)' }}
       role="dialog"
       aria-modal="true"
@@ -97,10 +97,10 @@ export function CommandPalette({ isOpen, onClose, onOpenShortcuts }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-t-2xl border shadow-cardHover sm:rounded-2xl"
+        className="modal-panel w-full max-w-xl overflow-hidden rounded-t-2xl border sm:rounded-2xl"
         style={{
           backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
+          borderColor: 'var(--border-strong)',
           color: 'var(--text)',
         }}
         onClick={(e) => e.stopPropagation()}

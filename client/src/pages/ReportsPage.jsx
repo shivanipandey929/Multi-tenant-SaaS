@@ -154,7 +154,7 @@ export function ReportsPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold hover:bg-[var(--surface-2)]"
+            className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold hover:bg-[var(--surface-2)]"
             style={fieldStyle}
           >
             <Printer className="h-4 w-4" />
@@ -162,7 +162,7 @@ export function ReportsPage() {
           </button>
           <a
             href={exportUrl}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold text-white shadow-sm"
+            className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold text-white shadow-sm"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <Download className="h-4 w-4" />

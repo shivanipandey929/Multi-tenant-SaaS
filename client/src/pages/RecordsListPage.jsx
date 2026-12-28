@@ -333,7 +333,7 @@ export function RecordsListPage() {
           <a
             href={exportUrl}
             download="tenantos-projects.csv"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-sm transition-colors hover:bg-[var(--surface-2)]"
+            className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-sm hover:bg-[var(--surface-2)]"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border-strong)',
@@ -346,7 +346,7 @@ export function RecordsListPage() {
 
           <Link
             to="/records/new"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm transition-all active:scale-[0.98]"
+            className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <Plus className="h-4 w-4" />
@@ -387,7 +387,7 @@ export function RecordsListPage() {
               <button
                 type="button"
                 onClick={() => setColumnMenuOpen((prev) => !prev)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:bg-[var(--surface-2)]"
+                className="btn-micro inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:bg-[var(--surface-2)]"
                 style={selectStyle}
               >
                 <Columns3 className="h-3.5 w-3.5" />
@@ -395,8 +395,8 @@ export function RecordsListPage() {
               </button>
               {columnMenuOpen && (
                 <div
-                  className="absolute right-0 z-20 mt-1.5 w-44 rounded-xl border p-2 shadow-cardHover"
-                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                  className="dropdown-surface absolute right-0 z-20 mt-1.5 w-44 rounded-xl border p-2"
+                  style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)' }}
                 >
                   {OPTIONAL_COLUMNS.map((col) => (
                     <label
