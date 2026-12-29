@@ -1,8 +1,10 @@
 const Comment = require('../models/Comment');
 const Project = require('../models/Project');
+const User = require('../models/User');
 const Activity = require('../models/Activity');
 const { ROLES } = require('../constants/roles');
 const { createNotification } = require('../utils/notificationHelper');
+const { emitTenantEvent } = require('../realtime/socketServer');
 const {
   createCommentSchema,
   updateCommentSchema,
@@ -61,6 +63,31 @@ async function createComment(req, res, next) {
     const recipientIds = new Set();
     if (project.createdBy) recipientIds.add(String(project.createdBy));
     if (project.assignedTo) recipientIds.add(String(project.assignedTo));
+
+    // Parse @mentions against active members of the SAME tenant only
+    const mentionMatches = [...validated.body.matchAll(/@([A-Za-z0-9_.-]{2,40})/g)].map((m) =>
+      m[1].toLowerCase()
+    );
+    const mentionedIds = new Set();
+    if (mentionMatches.length > 0) {
+      const tenantUsers = await User.find({ tenantId, isActive: true }).select('_id name').lean();
+      tenantUsers.forEach((u) => {
+        const lowerName = u.name.toLowerCase();
+        const firstToken = lowerName.split(/\s+/)[0];
+        const compactName = lowerName.replace(/\s+/g, '');
+        if (
+          mentionMatches.some(
+            (token) => token === firstToken || token === compactName || lowerName.startsWith(token)
+          )
+        ) {
+          if (String(u._id) !== String(req.user.userId)) {
+            mentionedIds.add(String(u._id));
+            recipientIds.add(String(u._id));
+          }
+        }
+      });
+    }
+
     recipientIds.delete(String(req.user.userId));
 
     await Promise.all(
@@ -70,7 +97,9 @@ async function createComment(req, res, next) {
           userId: recipientId,
           actorId: req.user.userId,
           type: 'comment',
-          title: `New comment on ${project.title}`,
+          title: mentionedIds.has(recipientId)
+            ? `${req.user.name} mentioned you on ${project.title}`
+            : `New comment on ${project.title}`,
           message: validated.body.slice(0, 120),
           projectId: project._id,
         })
@@ -80,6 +109,13 @@ async function createComment(req, res, next) {
     const populated = await Comment.findOne({ _id: created._id, tenantId })
       .populate('authorId', 'name email role avatarUrl')
       .lean();
+
+    emitTenantEvent(tenantId, 'comment:added', {
+      campaignId: String(project._id),
+      comment: populated,
+      actorName: req.user.name,
+      message: `${req.user.name} commented on "${project.title}"`,
+    });
 
     return res.status(201).json({ data: populated });
   } catch (err) {

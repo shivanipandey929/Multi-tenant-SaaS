@@ -5,8 +5,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', '"DM Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Nunito Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Poppins"', '"Nunito Sans"', 'system-ui', 'sans-serif'],
       },
     },
   },

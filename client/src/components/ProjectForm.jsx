@@ -3,15 +3,46 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus, X } from 'lucide-react';
-import { PROJECT_PRIORITIES, PROJECT_STATUSES, PRESET_TAGS } from '../constants/project';
+import {
+  CAMPAIGN_CHANNELS,
+  PROJECT_PRIORITIES,
+  PROJECT_STATUSES,
+  PRESET_TAGS,
+} from '../constants/project';
 import { toDateInputValue } from '../utils/format';
 
 const projectFormSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(2, 'Title is required (at least 2 characters)')
-    .max(140, 'Title cannot exceed 140 characters'),
+    .min(2, 'Campaign name is required (at least 2 characters)')
+    .max(140, 'Campaign name cannot exceed 140 characters'),
+  clientName: z
+    .string()
+    .trim()
+    .max(120, 'Client name cannot exceed 120 characters')
+    .optional()
+    .default(''),
+  channel: z.enum(CAMPAIGN_CHANNELS),
+  budget: z
+    .string()
+    .optional()
+    .default('0')
+    .refine((val) => !val || (!Number.isNaN(Number(val)) && Number(val) >= 0), {
+      message: 'Budget must be 0 or greater',
+    }),
+  spent: z
+    .string()
+    .optional()
+    .default('0')
+    .refine((val) => !val || (!Number.isNaN(Number(val)) && Number(val) >= 0), {
+      message: 'Spent amount must be 0 or greater',
+    }),
+  goal: z
+    .string()
+    .max(500, 'Goal cannot exceed 500 characters')
+    .optional()
+    .default(''),
   description: z
     .string()
     .max(2000, 'Description cannot exceed 2000 characters')
@@ -73,6 +104,17 @@ export function ProjectForm({
     resolver: zodResolver(projectFormSchema),
     defaultValues: {
       title: initialValues?.title || '',
+      clientName: initialValues?.clientName || '',
+      channel: initialValues?.channel || 'Instagram',
+      budget:
+        initialValues?.budget !== null && initialValues?.budget !== undefined
+          ? String(initialValues.budget)
+          : '0',
+      spent:
+        initialValues?.spent !== null && initialValues?.spent !== undefined
+          ? String(initialValues.spent)
+          : '0',
+      goal: initialValues?.goal || '',
       description: initialValues?.description || '',
       status: initialValues?.status || 'Planned',
       priority: initialValues?.priority || 'Medium',
@@ -92,6 +134,17 @@ export function ProjectForm({
       setTagsDirty(false);
       reset({
         title: initialValues.title || '',
+        clientName: initialValues.clientName || '',
+        channel: initialValues.channel || 'Instagram',
+        budget:
+          initialValues.budget !== null && initialValues.budget !== undefined
+            ? String(initialValues.budget)
+            : '0',
+        spent:
+          initialValues.spent !== null && initialValues.spent !== undefined
+            ? String(initialValues.spent)
+            : '0',
+        goal: initialValues.goal || '',
         description: initialValues.description || '',
         status: initialValues.status || 'Planned',
         priority: initialValues.priority || 'Medium',
@@ -161,6 +214,11 @@ export function ProjectForm({
     setTagsDirty(false);
     onSubmit({
       title: values.title.trim(),
+      clientName: values.clientName?.trim() || '',
+      channel: values.channel,
+      budget: values.budget === '' ? 0 : Number(values.budget),
+      spent: values.spent === '' ? 0 : Number(values.spent),
+      goal: values.goal?.trim() || '',
       description: values.description?.trim() || '',
       status: values.status,
       priority: values.priority,
@@ -199,12 +257,12 @@ export function ProjectForm({
 
       <div>
         <label htmlFor="title" className="block text-sm font-semibold">
-          Project Title <span style={{ color: 'var(--accent)' }}>*</span>
+          Campaign Name <span style={{ color: 'var(--accent)' }}>*</span>
         </label>
         <input
           id="title"
           type="text"
-          placeholder="e.g., Q4 Warehouse Automation"
+          placeholder="e.g., Q4 Creator Reels Launch"
           className={inputBase}
           style={{
             ...inputStyle,
@@ -219,14 +277,103 @@ export function ProjectForm({
         )}
       </div>
 
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="clientName" className="block text-sm font-semibold">
+            Client Name
+          </label>
+          <input
+            id="clientName"
+            type="text"
+            placeholder="e.g., Lumina Skincare"
+            className={inputBase}
+            style={inputStyle}
+            {...register('clientName')}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="channel" className="block text-sm font-semibold">
+            Channel
+          </label>
+          <select id="channel" className={inputBase} style={inputStyle} {...register('channel')}>
+            {CAMPAIGN_CHANNELS.map((ch) => (
+              <option key={ch} value={ch}>
+                {ch}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="budget" className="block text-sm font-semibold">
+            Budget ($)
+          </label>
+          <input
+            id="budget"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="100"
+            placeholder="e.g., 15000"
+            className={inputBase}
+            style={inputStyle}
+            {...register('budget')}
+          />
+          {errors.budget && (
+            <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+              {errors.budget.message}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="spent" className="block text-sm font-semibold">
+            Spent ($)
+          </label>
+          <input
+            id="spent"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="100"
+            placeholder="e.g., 6400"
+            className={inputBase}
+            style={inputStyle}
+            {...register('spent')}
+          />
+          {errors.spent && (
+            <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+              {errors.spent.message}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="goal" className="block text-sm font-semibold">
+          Campaign Goal / KPI Target
+        </label>
+        <input
+          id="goal"
+          type="text"
+          placeholder="e.g., 50k reel saves and 3.2x ROAS"
+          className={inputBase}
+          style={inputStyle}
+          {...register('goal')}
+        />
+      </div>
+
       <div>
         <label htmlFor="description" className="block text-sm font-semibold">
-          Description
+          Campaign Brief &amp; Notes
         </label>
         <textarea
           id="description"
           rows={3}
-          placeholder="Describe deliverables, milestones, or key notes..."
+          placeholder="Describe deliverables, creative direction, or key milestones..."
           className={inputBase}
           style={inputStyle}
           {...register('description')}

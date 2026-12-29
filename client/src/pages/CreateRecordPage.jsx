@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
 import { createRecord, fetchWorkspaceMembers } from '../api/workspaceApi';
 import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -10,7 +9,7 @@ import { ProjectForm } from '../components/ProjectForm';
 import { usePageTitle } from '../utils/usePageTitle';
 
 export function CreateRecordPage() {
-  usePageTitle('New Project');
+  usePageTitle('New Campaign');
   const { tenant } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -28,11 +27,11 @@ export function CreateRecordPage() {
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ['records'] });
       queryClient.invalidateQueries({ queryKey: ['workspace-summary'] });
-      showToast(`Project "${created.title}" created`);
+      showToast(`Campaign "${created.title}" created`);
       navigate(`/records/${created._id}`);
     },
     onError: (err) => {
-      const msg = extractErrorMessage(err, 'Failed to create project');
+      const msg = extractErrorMessage(err, 'Failed to create campaign');
       setServerError(msg);
       showToast(msg, 'error');
     },
@@ -40,23 +39,14 @@ export function CreateRecordPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link
-        to="/records"
-        className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold hover:underline"
-        style={{ color: 'var(--primary)' }}
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Projects
-      </Link>
-
       <div
         className="rounded-2xl border p-6 shadow-card sm:p-8"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="mb-6 border-b pb-4" style={{ borderColor: 'var(--border)' }}>
-          <h1 className="font-display text-xl font-extrabold">Create New Project</h1>
+          <h1 className="font-display text-xl font-extrabold">Create New Campaign</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Add a project to{' '}
+            Launch a campaign in{' '}
             <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
               {tenant?.name}
             </span>
@@ -67,7 +57,7 @@ export function CreateRecordPage() {
         <ProjectForm
           members={membersQuery.data || []}
           isSubmitting={createMutation.isPending}
-          submitLabel="Create Project"
+          submitLabel="Create Campaign"
           serverError={serverError}
           onSubmit={(payload) => {
             setServerError('');

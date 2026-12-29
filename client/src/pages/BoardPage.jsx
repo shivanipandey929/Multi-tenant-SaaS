@@ -92,9 +92,9 @@ export function BoardPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">Kanban Board</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight">Campaign Board</h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Drag cards between columns, or use the quick Move / arrow controls on each card.
+          Drag campaigns between stages, or use the quick Move / arrow controls on each card.
         </p>
       </div>
 

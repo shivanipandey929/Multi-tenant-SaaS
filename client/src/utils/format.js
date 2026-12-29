@@ -65,10 +65,12 @@ export function getDueStatus(dueDate, status) {
 }
 
 export function getInitials(name = 'U') {
-  return String(name)
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('');
+  const words = String(name)
+    .replace(/[0-9_]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return 'U';
+  if (words.length === 1) return words[0][0].toUpperCase();
+  return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }

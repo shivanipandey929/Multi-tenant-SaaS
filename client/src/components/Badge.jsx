@@ -1,95 +1,116 @@
-import { getDueStatus } from '../utils/format';
+import { CHANNEL_COLORS } from '../constants/project';
 
-const STATUS_TOKEN_MAP = {
-  Planned: { bg: 'var(--primary-soft)', color: 'var(--primary)', border: 'var(--border-strong)' },
-  'In Progress': { bg: 'var(--info-soft)', color: 'var(--info)', border: 'var(--info)' },
-  Completed: { bg: 'var(--success-soft)', color: 'var(--success)', border: 'var(--success)' },
-  'On Hold': { bg: 'var(--warning-soft)', color: 'var(--warning)', border: 'var(--warning)' },
+const STATUS_VARS = {
+  Planned: { bg: 'var(--status-planned-bg)', color: 'var(--status-planned-fg)' },
+  'In Progress': { bg: 'var(--status-progress-bg)', color: 'var(--status-progress-fg)' },
+  'In Review': { bg: 'var(--status-review-bg)', color: 'var(--status-review-fg)' },
+  Live: { bg: 'var(--status-live-bg)', color: 'var(--status-live-fg)' },
+  Completed: { bg: 'var(--status-completed-bg)', color: 'var(--status-completed-fg)' },
+  'On Hold': { bg: 'var(--status-hold-bg)', color: 'var(--status-hold-fg)' },
 };
 
-const PRIORITY_TOKEN_MAP = {
-  Low: { bg: 'var(--surface-2)', color: 'var(--muted)', border: 'var(--border)' },
-  Medium: { bg: 'var(--warning-soft)', color: 'var(--warning)', border: 'var(--warning)' },
-  High: { bg: 'var(--danger-soft)', color: 'var(--danger)', border: 'var(--danger)' },
+const PRIORITY_VARS = {
+  Low: { bg: 'var(--status-hold-bg)', color: 'var(--status-hold-fg)' },
+  Medium: { bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  High: { bg: 'var(--brand-soft)', color: 'var(--brand)' },
+  Critical: { bg: 'var(--danger-soft)', color: 'var(--danger)' },
 };
 
 export function StatusBadge({ status }) {
-  const t = STATUS_TOKEN_MAP[status] || STATUS_TOKEN_MAP.Planned;
+  const s = STATUS_VARS[status] || STATUS_VARS.Planned;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-tight transition-colors"
-      style={{
-        backgroundColor: t.bg,
-        color: t.color,
-        borderColor: t.border,
-      }}
+      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide"
+      style={{ backgroundColor: s.bg, color: s.color }}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
       {status}
     </span>
   );
 }
 
 export function PriorityBadge({ priority }) {
-  const t = PRIORITY_TOKEN_MAP[priority] || PRIORITY_TOKEN_MAP.Medium;
+  const s = PRIORITY_VARS[priority] || PRIORITY_VARS.Medium;
   return (
     <span
-      className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-tight transition-colors"
-      style={{
-        backgroundColor: t.bg,
-        color: t.color,
-        borderColor: t.border,
-      }}
+      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide"
+      style={{ backgroundColor: s.bg, color: s.color }}
     >
       {priority}
     </span>
   );
 }
 
-export function DueBadge({ dueDate, status }) {
-  const info = getDueStatus(dueDate, status);
-  if (!info) return null;
-
-  if (info.kind === 'overdue') {
-    return (
-      <span
-        className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-tight"
-        style={{
-          backgroundColor: 'var(--danger-soft)',
-          color: 'var(--danger)',
-          borderColor: 'var(--danger)',
-        }}
-      >
-        Overdue · {info.label}
-      </span>
-    );
-  }
-
+export function ChannelBadge({ channel }) {
+  const ch = channel || 'Instagram';
+  const varName = `--ch-${ch.toLowerCase().replace(/\s+/g, '-')}`;
+  const fallback = CHANNEL_COLORS[ch] || 'var(--brand)';
   return (
     <span
-      className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-tight"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide"
       style={{
-        backgroundColor: 'var(--warning-soft)',
-        color: 'var(--warning)',
-        borderColor: 'var(--warning)',
+        backgroundColor: 'var(--surface-2)',
+        color: `var(${varName}, ${fallback})`,
+        borderColor: 'var(--border)',
       }}
     >
-      Due today
+      <span
+        className="h-2 w-2 rounded-full"
+        style={{ backgroundColor: `var(${varName}, ${fallback})` }}
+      />
+      {ch}
     </span>
   );
 }
 
-export function TagChip({ tag }) {
+export function DueBadge({ dueDate, status }) {
+  if (!dueDate || status === 'Completed') return null;
+  const due = new Date(dueDate);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDue = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+  const diffDays = Math.round((startOfDue - startOfToday) / 86400000);
+
+  if (diffDays < 0) {
+    return (
+      <span
+        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+        style={{
+          backgroundColor: 'var(--status-overdue-bg)',
+          color: 'var(--status-overdue-fg)',
+        }}
+      >
+        {Math.abs(diffDays)}d overdue
+      </span>
+    );
+  }
+  if (diffDays === 0) {
+    return (
+      <span
+        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+        style={{
+          backgroundColor: 'var(--warning-soft)',
+          color: 'var(--warning)',
+        }}
+      >
+        Due today
+      </span>
+    );
+  }
+  return null;
+}
+
+export function TagChip({ label }) {
   return (
     <span
-      className="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-colors"
+      className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold"
       style={{
         backgroundColor: 'var(--surface-2)',
-        color: 'var(--primary)',
         borderColor: 'var(--border)',
+        color: 'var(--muted)',
       }}
     >
-      {tag}
+      #{label}
     </span>
   );
 }

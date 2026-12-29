@@ -1,9 +1,9 @@
 # TenantOS Module 3 — Test & Verification Report
 
 ## Automated Suite Summary
-- **Backend Jest + Supertest (`npm test`)**: **2/2 suites passed, 11/11 tests passed** (exit code `0`)
-- **Production Client Build (`npm run build`)**: **Succeeded** (`vite build`, `2333 modules transformed`, exit code `0`)
-- **Playwright End-to-End (`npm run test:e2e`)**: **Passed** with zero `console.error`, zero uncaught `pageerror`, and zero HTTP `5xx` responses across Light & Dark modes (`375px`, `768px`, `1366px`)
+- **Backend Jest + Supertest (`npm test`)**: **2/2 suites passed, 12/12 tests passed** (exit code `0`)
+- **Production Client Build (`npm run build`)**: **Succeeded** (`vite build`, `2813 modules transformed`, exit code `0`)
+- **Playwright End-to-End (`npm run test:e2e`)**: **Passed** (exit code `0`) with zero `console.error`, zero uncaught `pageerror`, and zero HTTP `5xx` responses across Dark & Light modes (`375px`, `768px`, `1366px`)
 
 ---
 
@@ -23,4 +23,5 @@
 | TC-10 | Strict Cross-Tenant Isolation | Create Org B in second browser context & Jest; access Org A list & guessed IDs | Org B sees 0 Org A projects; direct ID lookup returns `404` | `404 NOT_FOUND` returned; zero cross-tenant leakage | Pass |
 | TC-11 | Suspended Tenant Enforcement | Mark tenant `status: 'suspended'` in DB and call Module 3 APIs | Every Module 3 API returns `403 TENANT_SUSPENDED` | `403 TENANT_SUSPENDED` verified in `api.isolation.test.js` | Pass |
 | TC-12 | Module 4 Internal Metrics | Call `GET /api/internal/tenant-metrics` with/without `x-service-api-key` | `401` without key; aggregate counts only with valid key | `401` without key; aggregate counts returned with key | Pass |
-| TC-13 | Dark Mode Token Parity | Toggle Dark mode in Settings & login; inspect `<html class="dark">` across viewports | All surfaces, charts, chips, and inputs adapt via CSS tokens | `<html class="dark">` applied cleanly; screenshots verified | Pass |
+| TC-13 | Dark Mode Token Parity | Toggle Dark/Light mode in Settings & login; inspect `<html class="dark">` across viewports | All surfaces, charts, chips, and inputs adapt via CSS tokens | `<html class="dark">` applied cleanly; screenshots verified | Pass |
+| TC-14 | Campaign Fields, Attachments, @Mentions & Socket.IO Isolation | Create campaign with `clientName`/`channel`/`budget`, upload attachment, post `@mention`, connect two tenant sockets | Attachments & `@mention` notifications scoped to tenant; Tenant A socket never receives Tenant B events | Verified in `api.isolation.test.js` & live second-window Playwright context | Pass |

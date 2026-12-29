@@ -14,7 +14,7 @@ import { ProjectForm } from '../components/ProjectForm';
 import { usePageTitle } from '../utils/usePageTitle';
 
 export function EditRecordPage() {
-  usePageTitle('Edit Project');
+  usePageTitle('Edit Campaign');
   const { id } = useParams();
   const { tenant, canEditRecord } = useAuth();
   const { showToast } = useToast();
@@ -40,11 +40,11 @@ export function EditRecordPage() {
       queryClient.invalidateQueries({ queryKey: ['records'] });
       queryClient.invalidateQueries({ queryKey: ['record', tenant?._id, id] });
       queryClient.invalidateQueries({ queryKey: ['workspace-summary'] });
-      showToast(`Project "${updated.title}" updated`);
+      showToast(`Campaign "${updated.title}" updated`);
       navigate(`/records/${id}`);
     },
     onError: (err) => {
-      const msg = extractErrorMessage(err, 'Failed to update project');
+      const msg = extractErrorMessage(err, 'Failed to update campaign');
       setServerError(msg);
       showToast(msg, 'error');
     },
@@ -85,7 +85,7 @@ export function EditRecordPage() {
           className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold text-white"
           style={{ backgroundColor: 'var(--accent)' }}
         >
-          Back to Projects
+          Back to Campaigns
         </Link>
       </div>
     );
@@ -104,14 +104,14 @@ export function EditRecordPage() {
       >
         <p className="font-display font-bold">Permission required</p>
         <p className="mt-1 text-sm">
-          You can only edit projects you created or that are assigned to you.
+          You can only edit campaigns you created or that are assigned to you.
         </p>
         <Link
           to={`/records/${id}`}
           className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold text-white"
           style={{ backgroundColor: 'var(--primary)' }}
         >
-          Return to Project Details
+          Return to Campaign Details
         </Link>
       </div>
     );
@@ -125,7 +125,7 @@ export function EditRecordPage() {
         style={{ color: 'var(--primary)' }}
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Project Details
+        Back to Campaign Details
       </Link>
 
       <div
@@ -133,7 +133,7 @@ export function EditRecordPage() {
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="mb-6 border-b pb-4" style={{ borderColor: 'var(--border)' }}>
-          <h1 className="font-display text-xl font-extrabold">Edit Project</h1>
+          <h1 className="font-display text-xl font-extrabold">Edit Campaign</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
             Update details for{' '}
             <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>

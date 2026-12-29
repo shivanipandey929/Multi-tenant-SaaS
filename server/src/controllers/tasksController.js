@@ -5,6 +5,7 @@ const Activity = require('../models/Activity');
 const { canModifyRecord } = require('../utils/permissions');
 const { createNotification } = require('../utils/notificationHelper');
 const { withTransaction } = require('../utils/transaction');
+const { emitTenantEvent } = require('../realtime/socketServer');
 const {
   createTaskSchema,
   updateTaskSchema,
@@ -130,6 +131,14 @@ async function createTask(req, res, next) {
       .populate('createdBy', 'name')
       .lean();
 
+    emitTenantEvent(tenantId, 'deliverable:created', {
+      campaignId: String(project._id),
+      deliverable: populated,
+      progress,
+      actorName: req.user.name,
+      message: `${req.user.name} added deliverable "${populated.title}" to "${project.title}"`,
+    });
+
     return res.status(201).json({
       data: populated,
       progress,
@@ -226,6 +235,14 @@ async function updateTask(req, res, next) {
       return { updated: doc, progress: stats.progress };
     });
 
+    emitTenantEvent(tenantId, 'deliverable:updated', {
+      campaignId: String(project._id),
+      deliverable: updated,
+      progress,
+      actorName: req.user.name,
+      message: `${req.user.name} ${updated.completed ? 'completed' : 'updated'} "${updated.title}"`,
+    });
+
     return res.json({
       data: updated,
       progress,
@@ -274,6 +291,14 @@ async function deleteTask(req, res, next) {
       );
 
       return stats.progress;
+    });
+
+    emitTenantEvent(tenantId, 'deliverable:deleted', {
+      campaignId: String(project._id),
+      deletedId: taskId,
+      progress,
+      actorName: req.user.name,
+      message: `${req.user.name} removed deliverable "${deleted.title}"`,
     });
 
     return res.json({

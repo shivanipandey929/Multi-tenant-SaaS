@@ -29,8 +29,8 @@ export function Avatar({ name = 'User', avatarUrl = null, size = 'md', className
     <div
       className={`${dims} flex shrink-0 items-center justify-center rounded-xl font-bold ${className}`}
       style={{
-        backgroundColor: 'var(--primary)',
-        color: 'var(--primary-contrast)',
+        backgroundColor: 'var(--brand)',
+        color: 'var(--on-brand)',
       }}
       aria-label={name}
     >

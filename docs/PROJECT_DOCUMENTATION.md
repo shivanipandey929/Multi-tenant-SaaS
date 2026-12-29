@@ -70,9 +70,9 @@ infooooooo/
 2. **`users`** (`tenantIsolationPlugin`)
    - Fields: `tenantId` (ObjectId, ref `Tenant`, indexed), `name`, `email` (unique lowercase), `passwordHash` (`select: false`), `role` (`'Tenant Admin' | 'Tenant User'`), `isActive` (Boolean), `avatarUrl`, `themePreference` (`'light' | 'dark'`), `tokenVersion` (Number), `resetPasswordTokenHash`, `resetPasswordExpiresAt`.
    - Indexes: `email` (unique), `(tenantId, isActive)`, `(tenantId, role)`.
-3. **`projects`** (`tenantIsolationPlugin`)
-   - Fields: `tenantId`, `title`, `description`, `status` (`'Planned' | 'In Progress' | 'On Hold' | 'Completed'`), `priority` (`'Low' | 'Medium' | 'High'`), `tags` (`[String]`, max 10), `progress` (`0..100`), `assignedTo` (ObjectId `User`), `startDate`, `dueDate`, `estimatedHours`, `createdBy` (ObjectId `User`), `isArchived` (Boolean, default `false`), `archivedAt`, `archivedBy`.
-   - Indexes: `(tenantId, status)`, `(tenantId, dueDate)`, `(tenantId, assignedTo)`, `(tenantId, isArchived, createdAt)`, `(tenantId, updatedAt)`, text index on `title` + `description`.
+3. **`projects`** (`tenantIsolationPlugin`, exposed as Campaigns via `/api/campaigns` & `/api/projects`)
+   - Fields: `tenantId`, `title`, `description`, `clientName`, `channel` (`'Instagram' | 'YouTube' | 'Email' | 'Paid Ads' | 'Website' | 'Events'`), `budget` (Number), `spent` (Number), `goal` (String), `status` (`'Planned' | 'In Progress' | 'In Review' | 'Live' | 'Completed' | 'On Hold'`), `priority` (`'Low' | 'Medium' | 'High' | 'Critical'`), `tags` (`[String]`, max 10), `progress` (`0..100`), `assignedTo` (ObjectId `User`), `startDate`, `dueDate`, `estimatedHours`, `attachments` (`[{ originalName, storedName, mimeType, size, uploadedBy, uploadedAt }]`), `createdBy` (ObjectId `User`), `isArchived` (Boolean, default `false`), `archivedAt`, `archivedBy`.
+   - Indexes: `(tenantId, status)`, `(tenantId, channel)`, `(tenantId, dueDate)`, `(tenantId, assignedTo)`, `(tenantId, isArchived, createdAt)`, `(tenantId, updatedAt)`, text index on `title` + `description`.
 4. **`tasks`** (`tenantIsolationPlugin`)
    - Fields: `tenantId`, `projectId` (ObjectId `Project`), `title`, `completed` (Boolean), `assignedTo` (ObjectId `User`), `createdBy` (ObjectId `User`).
    - Indexes: `(tenantId, projectId, createdAt)`, `(tenantId, assignedTo, completed)`.

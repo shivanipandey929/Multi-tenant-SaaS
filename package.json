@@ -18,6 +18,7 @@
     "client"
   ],
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "concurrently": "^9.0.1",
     "playwright": "^1.65.2"
   }

@@ -4,7 +4,8 @@ const Task = require('../models/Task');
 const User = require('../models/User');
 const Activity = require('../models/Activity');
 const { getTenant, listTenantMembers } = require('../integration/tenant.adapter');
-const { PROJECT_STATUSES, PROJECT_PRIORITIES } = require('../constants/project');
+const { PROJECT_STATUSES, PROJECT_PRIORITIES, CAMPAIGN_CHANNELS } = require('../constants/project');
+const { getOnlineUserIds } = require('../realtime/socketServer');
 const { listActivityQuerySchema, isValidObjectId } = require('../validation/recordSchemas');
 const { AppError } = require('../utils/errors');
 
@@ -24,7 +25,8 @@ function toDayKey(date) {
   return date.toISOString().slice(0, 10);
 }
 
-async function computeTrendsAndSeries(tenantId) {
+async function computeTrendsAndSeries(tenantId, days = 30) {
+  const safeDays = [7, 30, 90].includes(Number(days)) ? Number(days) : 30;
   const now = new Date();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
@@ -39,8 +41,8 @@ async function computeTrendsAndSeries(tenantId) {
   const fourteenDaysAgo = new Date(now);
   fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
 
-  const thirtyDaysAgo = new Date(startOfToday);
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+  const rangeStart = new Date(startOfToday);
+  rangeStart.setDate(rangeStart.getDate() - (safeDays - 1));
 
   const activeScope = { tenantId, isArchived: { $ne: true } };
 
@@ -101,7 +103,7 @@ async function computeTrendsAndSeries(tenantId) {
       dueDate: { $gte: sevenDaysAgo, $lt: startOfToday },
     }),
     Project.aggregate([
-      { $match: { isArchived: { $ne: true }, createdAt: { $gte: thirtyDaysAgo } } },
+      { $match: { isArchived: { $ne: true }, createdAt: { $gte: rangeStart } } },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
@@ -114,7 +116,7 @@ async function computeTrendsAndSeries(tenantId) {
         $match: {
           isArchived: { $ne: true },
           status: 'Completed',
-          completedAt: { $gte: thirtyDaysAgo },
+          completedAt: { $gte: rangeStart },
         },
       },
       {
@@ -129,7 +131,7 @@ async function computeTrendsAndSeries(tenantId) {
   const createdMap = new Map(created30Agg.map((r) => [r._id, r.count]));
   const completedMap = new Map(completed30Agg.map((r) => [r._id, r.count]));
   const createdVsCompleted30d = [];
-  for (let i = 29; i >= 0; i -= 1) {
+  for (let i = safeDays - 1; i >= 0; i -= 1) {
     const d = new Date(startOfToday);
     d.setDate(d.getDate() - i);
     const key = toDayKey(d);
@@ -186,6 +188,7 @@ async function computeMemberWorkload(tenantId) {
 async function getWorkspaceSummary(req, res, next) {
   try {
     const tenantId = req.user.tenantId;
+    const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
     const now = new Date();
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
@@ -193,6 +196,14 @@ async function getWorkspaceSummary(req, res, next) {
     const sevenDaysAhead = new Date(startOfToday);
     sevenDaysAhead.setDate(sevenDaysAhead.getDate() + 7);
     sevenDaysAhead.setHours(23, 59, 59, 999);
+
+    const twoDaysAhead = new Date(startOfToday);
+    twoDaysAhead.setDate(twoDaysAhead.getDate() + 2);
+    twoDaysAhead.setHours(23, 59, 59, 999);
+
+    const heatmapEnd = new Date(startOfToday);
+    heatmapEnd.setDate(heatmapEnd.getDate() + 34);
+    heatmapEnd.setHours(23, 59, 59, 999);
 
     const activeScope = { tenantId, isArchived: { $ne: true } };
 
@@ -213,6 +224,13 @@ async function getWorkspaceSummary(req, res, next) {
       totalRecords,
       statusGroups,
       priorityGroups,
+      channelGroups,
+      budgetAgg,
+      topBudgetCampaigns,
+      overBudgetCampaigns,
+      due48hCampaigns,
+      heatmapCampaigns,
+      upcomingTimeline,
       overdueCount,
       overdueProjectsRaw,
       dueSoonCount,
@@ -234,6 +252,56 @@ async function getWorkspaceSummary(req, res, next) {
         { $match: { isArchived: { $ne: true } } },
         { $group: { _id: '$priority', count: { $sum: 1 } } },
       ]),
+      Project.aggregate([
+        { $match: { isArchived: { $ne: true } } },
+        { $group: { _id: '$channel', count: { $sum: 1 }, budget: { $sum: '$budget' }, spent: { $sum: '$spent' } } },
+      ]),
+      Project.aggregate([
+        { $match: { isArchived: { $ne: true } } },
+        {
+          $group: {
+            _id: null,
+            totalBudget: { $sum: '$budget' },
+            totalSpent: { $sum: '$spent' },
+          },
+        },
+      ]),
+      Project.find({ ...activeScope, budget: { $gt: 0 } })
+        .sort({ budget: -1 })
+        .limit(5)
+        .select('title clientName channel budget spent status')
+        .lean(),
+      Project.find({
+        ...activeScope,
+        $expr: { $and: [{ $gt: ['$budget', 0] }, { $gt: ['$spent', '$budget'] }] },
+      })
+        .sort({ updatedAt: -1 })
+        .limit(6)
+        .select('title clientName channel budget spent status dueDate')
+        .lean(),
+      Project.find({
+        ...activeScope,
+        status: { $ne: 'Completed' },
+        dueDate: { $gte: startOfToday, $lte: twoDaysAhead },
+      })
+        .sort({ dueDate: 1 })
+        .limit(6)
+        .populate('assignedTo', 'name avatarUrl')
+        .lean(),
+      Project.find({
+        ...activeScope,
+        dueDate: { $gte: startOfToday, $lte: heatmapEnd },
+      })
+        .select('dueDate status')
+        .lean(),
+      Project.find({
+        ...activeScope,
+        $or: [{ startDate: { $ne: null } }, { dueDate: { $ne: null } }],
+      })
+        .sort({ dueDate: 1, startDate: 1 })
+        .limit(8)
+        .select('title clientName channel status progress startDate dueDate')
+        .lean(),
       Project.countDocuments(overdueFilter),
       Project.find(overdueFilter)
         .sort({ dueDate: 1 })
@@ -261,7 +329,7 @@ async function getWorkspaceSummary(req, res, next) {
         .lean(),
       Project.countDocuments({ ...activeScope, assignedTo: { $ne: null } }),
       listTenantMembers(tenantId),
-      computeTrendsAndSeries(tenantId),
+      computeTrendsAndSeries(tenantId, days),
       computeMemberWorkload(tenantId),
     ]);
 
@@ -289,7 +357,44 @@ async function getWorkspaceSummary(req, res, next) {
       }
     });
 
+    const byChannel = CAMPAIGN_CHANNELS.reduce((acc, ch) => {
+      acc[ch] = 0;
+      return acc;
+    }, {});
+    channelGroups.forEach((group) => {
+      if (Object.prototype.hasOwnProperty.call(byChannel, group._id)) {
+        byChannel[group._id] = group.count;
+      }
+    });
+
+    const totalBudget = budgetAgg[0]?.totalBudget || 0;
+    const totalSpent = budgetAgg[0]?.totalSpent || 0;
+    const budgetUsedPercentage =
+      totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+
+    const heatmapCounts = new Map();
+    heatmapCampaigns.forEach((c) => {
+      if (c.dueDate) {
+        const key = toDayKey(new Date(c.dueDate));
+        heatmapCounts.set(key, (heatmapCounts.get(key) || 0) + 1);
+      }
+    });
+    const deadlineHeatmap = [];
+    for (let i = 0; i < 35; i += 1) {
+      const d = new Date(startOfToday);
+      d.setDate(d.getDate() + i);
+      const key = toDayKey(d);
+      deadlineHeatmap.push({
+        date: key,
+        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        weekday: d.getDay(),
+        count: heatmapCounts.get(key) || 0,
+      });
+    }
+
     const completedCount = byStatus.Completed || 0;
+    const activeCount = totalRecords - completedCount;
+    const liveCount = byStatus.Live || 0;
     const completionPercentage =
       totalRecords > 0 ? Math.round((completedCount / totalRecords) * 100) : 0;
 
@@ -311,11 +416,24 @@ async function getWorkspaceSummary(req, res, next) {
       data: {
         tenant,
         totalRecords,
+        activeCount,
+        liveCount,
         inProgressCount: byStatus['In Progress'] || 0,
         completedCount,
         completionPercentage,
         byStatus,
         byPriority,
+        byChannel,
+        totalBudget,
+        totalSpent,
+        budgetUsedPercentage,
+        topBudgetCampaigns,
+        overBudgetCampaigns,
+        due48hCampaigns,
+        deadlineHeatmap,
+        upcomingTimeline,
+        onlineUserIds: getOnlineUserIds(tenantId),
+        teamMembers,
         overdueCount,
         overdueProjects,
         dueSoonCount,
@@ -325,6 +443,7 @@ async function getWorkspaceSummary(req, res, next) {
         createdVsCompleted30d: trendsData.createdVsCompleted30d,
         memberWorkload,
         trends: trendsData.trends,
+        days,
         onboarding: {
           ...onboardingSteps,
           completedSteps: completedStepsCount,

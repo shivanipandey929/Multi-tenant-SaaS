@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const mongoose = require('mongoose');
-const { PROJECT_STATUSES, PROJECT_PRIORITIES } = require('../constants/project');
+const { PROJECT_STATUSES, PROJECT_PRIORITIES, CAMPAIGN_CHANNELS } = require('../constants/project');
 const { ACTIVITY_ACTIONS } = require('../models/Activity');
 
 const isValidObjectId = (value) => mongoose.Types.ObjectId.isValid(value);
@@ -40,6 +40,15 @@ const optionalHoursField = z
   .transform((val) => (val === '' || val === null ? null : val))
   .optional();
 
+const optionalMoneyField = z
+  .union([
+    z.coerce.number().min(0, 'Amount must be 0 or more').max(100000000),
+    z.literal(''),
+    z.null(),
+  ])
+  .transform((val) => (val === '' || val === null ? 0 : val))
+  .optional();
+
 const tagsField = z
   .array(z.string().trim().min(1).max(32))
   .max(10, 'Maximum 10 tags allowed')
@@ -52,6 +61,28 @@ const baseRecordShape = {
     .trim()
     .min(2, 'Title must be at least 2 characters')
     .max(140, 'Title cannot exceed 140 characters'),
+  clientName: z
+    .string()
+    .trim()
+    .max(120, 'Client name cannot exceed 120 characters')
+    .optional()
+    .default(''),
+  channel: z
+    .enum(CAMPAIGN_CHANNELS, {
+      errorMap: () => ({
+        message: `Channel must be one of: ${CAMPAIGN_CHANNELS.join(', ')}`,
+      }),
+    })
+    .optional()
+    .default('Instagram'),
+  budget: optionalMoneyField.default(0),
+  spent: optionalMoneyField.default(0),
+  goal: z
+    .string()
+    .trim()
+    .max(500, 'Goal cannot exceed 500 characters')
+    .optional()
+    .default(''),
   description: z
     .string()
     .trim()
@@ -108,6 +139,11 @@ const replaceRecordSchema = z
 const patchRecordSchema = z
   .object({
     title: baseRecordShape.title.optional(),
+    clientName: z.string().trim().max(120).optional(),
+    channel: z.enum(CAMPAIGN_CHANNELS).optional(),
+    budget: optionalMoneyField,
+    spent: optionalMoneyField,
+    goal: z.string().trim().max(500).optional(),
     description: z
       .string()
       .trim()
@@ -135,14 +171,15 @@ const listRecordsQuerySchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   status: z.enum(['', ...PROJECT_STATUSES]).optional().default(''),
   priority: z.enum(['', ...PROJECT_PRIORITIES]).optional().default(''),
+  channel: z.enum(['', ...CAMPAIGN_CHANNELS]).optional().default(''),
   assignedTo: z.string().trim().optional().default(''),
   tag: z.string().trim().max(32).optional().default(''),
-  quickFilter: z.enum(['', 'mine', 'overdue', 'high_priority']).optional().default(''),
+  quickFilter: z.enum(['', 'mine', 'overdue', 'high_priority', 'over_budget']).optional().default(''),
   dueFrom: optionalDateField,
   dueTo: optionalDateField,
   archived: z.enum(['true', 'false']).optional().default('false'),
   sortBy: z
-    .enum(['createdAt', 'updatedAt', 'title', 'dueDate', 'status', 'priority', 'progress'])
+    .enum(['createdAt', 'updatedAt', 'title', 'dueDate', 'status', 'priority', 'progress', 'budget', 'spent'])
     .optional()
     .default('updatedAt'),
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),

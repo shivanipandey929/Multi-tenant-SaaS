@@ -126,8 +126,8 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="btn-micro group flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm disabled:opacity-50"
-          style={{ backgroundColor: 'var(--accent)' }}
+          className="btn-micro group flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
+          style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
         >
           {isSubmitting ? 'Signing in...' : 'Sign In'}
           <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />

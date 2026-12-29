@@ -142,7 +142,7 @@ export function ReportsPage() {
             Reports & Analytics
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Live project completion, estimated hours, and status breakdown for{' '}
+            Live campaign completion, budget pacing, and channel breakdown for{' '}
             <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
               {tenant?.name}
             </span>
@@ -380,9 +380,9 @@ export function ReportsPage() {
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <BarChart3 className="mx-auto h-10 w-10" style={{ color: 'var(--muted)' }} />
-          <h3 className="mt-3 font-display text-lg font-bold tracking-tight">No matching projects</h3>
+          <h3 className="mt-3 font-display text-lg font-bold tracking-tight">No matching campaigns</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Adjust the report filters to include projects.
+            Adjust the report filters to include campaigns.
           </p>
         </div>
       ) : (
@@ -400,11 +400,12 @@ export function ReportsPage() {
                   color: 'var(--muted)',
                 }}
               >
-                <th className="px-5 py-3.5">Project</th>
+                <th className="px-5 py-3.5">Campaign</th>
+                <th className="px-4 py-3.5">Channel</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-4 py-3.5">Priority</th>
                 <th className="px-4 py-3.5">Assignee</th>
-                <th className="px-4 py-3.5">Est. Hours</th>
+                <th className="px-4 py-3.5">Budget / Spent</th>
                 <th className="px-4 py-3.5">Progress</th>
                 <th className="px-5 py-3.5">Due Date</th>
               </tr>
@@ -412,7 +413,17 @@ export function ReportsPage() {
             <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
               {records.map((r) => (
                 <tr key={r._id} className="table-row-hover">
-                  <td className="px-5 py-3.5 font-semibold">{r.title}</td>
+                  <td className="px-5 py-3.5 font-semibold">
+                    <div>{r.title}</div>
+                    {r.clientName ? (
+                      <div className="text-xs font-normal" style={{ color: 'var(--muted)' }}>
+                        {r.clientName}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3.5 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+                    {r.channel || 'Instagram'}
+                  </td>
                   <td className="px-4 py-3.5">
                     <StatusBadge status={r.status} />
                   </td>
@@ -422,13 +433,8 @@ export function ReportsPage() {
                   <td className="px-4 py-3.5" style={{ color: 'var(--muted)' }}>
                     {r.assignedTo?.name || 'Unassigned'}
                   </td>
-                  <td className="px-4 py-3.5" style={{ color: 'var(--muted)' }}>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
-                      {r.estimatedHours !== null && r.estimatedHours !== undefined
-                        ? `${r.estimatedHours}h`
-                        : '—'}
-                    </span>
+                  <td className="px-4 py-3.5 tabular-nums" style={{ color: 'var(--muted)' }}>
+                    ${Number(r.spent || 0).toLocaleString()} / ${Number(r.budget || 0).toLocaleString()}
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2">

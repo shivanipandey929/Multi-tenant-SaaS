@@ -102,7 +102,7 @@ export function MyWorkPage() {
     },
     onError: (err, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(['my-work', tenant?._id, user?._id], ctx.prev);
-      showToast(extractErrorMessage(err, 'Failed to update task'), 'error');
+      showToast(extractErrorMessage(err, 'Failed to update deliverable'), 'error');
     },
   });
 
@@ -116,7 +116,7 @@ export function MyWorkPage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">My Work</h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Showing {totalProjects} project{totalProjects === 1 ? '' : 's'} and {tasks.length} subtask
+          Showing {totalProjects} campaign{totalProjects === 1 ? '' : 's'} and {tasks.length} deliverable
           {tasks.length === 1 ? '' : 's'} assigned to{' '}
           <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
             {user?.name}
@@ -166,7 +166,7 @@ export function MyWorkPage() {
           <EmptyProjectsIllustration className="mx-auto h-28 w-28" />
           <h3 className="mt-3 font-display text-lg font-bold">Nothing assigned to you yet</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            When projects or subtasks are assigned to you, they will be grouped here by due date.
+            When campaigns or deliverables are assigned to you, they will be grouped here by due date.
           </p>
         </div>
       ) : (
@@ -185,7 +185,7 @@ export function MyWorkPage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 font-display text-base font-bold">
                 <CalendarClock className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                Assigned Subtasks
+                Assigned Deliverables
               </h2>
               <span
                 className="rounded-full px-2.5 py-0.5 text-xs font-bold"

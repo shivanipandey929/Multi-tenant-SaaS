@@ -16,13 +16,15 @@ import { ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
 import { PROJECT_STATUSES } from '../constants/project';
 import { useAuth } from '../context/AuthContext';
 import { Avatar } from './Avatar';
-import { DueBadge, PriorityBadge, TagChip } from './Badge';
+import { ChannelBadge, DueBadge, PriorityBadge, TagChip } from './Badge';
 
 const COLUMN_COLORS = {
   Planned: 'var(--chart-planned)',
   'In Progress': 'var(--chart-progress)',
-  'On Hold': 'var(--chart-hold)',
+  'In Review': 'var(--chart-review)',
+  Live: 'var(--chart-live)',
   Completed: 'var(--chart-completed)',
+  'On Hold': 'var(--chart-hold)',
 };
 
 function KanbanCard({ project, canEdit, onStatusChange }) {
@@ -80,6 +82,7 @@ function KanbanCard({ project, canEdit, onStatusChange }) {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <ChannelBadge channel={project.channel || 'Instagram'} />
         <PriorityBadge priority={project.priority} />
         <DueBadge dueDate={project.dueDate} status={project.status} />
       </div>
@@ -212,7 +215,7 @@ function KanbanColumn({ status, items, canEditRecord, onStatusChange }) {
             className="flex flex-1 items-center justify-center rounded-xl border border-dashed p-4 text-center text-xs"
             style={{ borderColor: 'var(--border-strong)', color: 'var(--muted)' }}
           >
-            Drop project here
+            Drop campaign here
           </div>
         ) : (
           items.map((project) => (
@@ -237,7 +240,7 @@ export const KanbanBoard = memo(function KanbanBoard({ records, onStatusChange }
     useSensor(KeyboardSensor)
   );
 
-  const columns = ['Planned', 'In Progress', 'On Hold', 'Completed'];
+  const columns = PROJECT_STATUSES;
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
@@ -250,7 +253,7 @@ export const KanbanBoard = memo(function KanbanBoard({ records, onStatusChange }
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
-      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 xl:grid xl:grid-cols-4 xl:overflow-visible">
+      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
         {columns.map((status) => (
           <KanbanColumn
             key={status}

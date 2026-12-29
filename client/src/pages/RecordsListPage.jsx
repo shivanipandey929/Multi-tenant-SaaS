@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowUpDown,
+  Calendar,
+  CalendarRange,
   ChevronLeft,
   ChevronRight,
   Columns3,
@@ -27,10 +29,15 @@ import {
 } from '../api/workspaceApi';
 import { triggerCompletionCelebration } from '../utils/celebrate';
 import { extractErrorMessage } from '../api/client';
-import { PROJECT_PRIORITIES, PROJECT_STATUSES } from '../constants/project';
+import {
+  CAMPAIGN_CHANNELS,
+  CHANNEL_GRADIENTS,
+  PROJECT_PRIORITIES,
+  PROJECT_STATUSES,
+} from '../constants/project';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { DueBadge, PriorityBadge, StatusBadge, TagChip } from '../components/Badge';
+import { ChannelBadge, DueBadge, PriorityBadge, StatusBadge, TagChip } from '../components/Badge';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { EmptyProjectsIllustration } from '../components/Illustrations';
@@ -46,16 +53,18 @@ const OPTIONAL_COLUMNS = [
 ];
 
 export function RecordsListPage() {
-  usePageTitle('Projects');
+  usePageTitle('Campaigns');
   const { tenant, isAdmin, canEditRecord, canDeleteRecord } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
+  const rawView = searchParams.get('view') || 'list';
+  const viewMode = ['list', 'board', 'calendar', 'timeline'].includes(rawView) ? rawView : 'list';
   const urlSearch = searchParams.get('search') || '';
   const status = searchParams.get('status') || '';
   const priority = searchParams.get('priority') || '';
+  const channel = searchParams.get('channel') || '';
   const assignedTo = searchParams.get('assignedTo') || '';
   const dueFrom = searchParams.get('dueFrom') || '';
   const dueTo = searchParams.get('dueTo') || '';
@@ -64,7 +73,7 @@ export function RecordsListPage() {
   const sortOrder = searchParams.get('sortOrder') || 'desc';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const urlLimit = Number(searchParams.get('limit')) || 10;
-  const limit = viewMode === 'board' ? 100 : [5, 10, 25].includes(urlLimit) ? urlLimit : 10;
+  const limit = viewMode !== 'list' ? 100 : [5, 10, 25].includes(urlLimit) ? urlLimit : 10;
 
   const [searchInput, setSearchInput] = useState(urlSearch);
   const [recordToDelete, setRecordToDelete] = useState(null);
@@ -120,6 +129,7 @@ export function RecordsListPage() {
     search: urlSearch,
     status,
     priority,
+    channel,
     assignedTo,
     dueFrom,
     dueTo,
@@ -233,7 +243,7 @@ export function RecordsListPage() {
   const pagination = recordsQuery.data?.pagination || { total: 0, page: 1, limit, totalPages: 1 };
   const members = membersQuery.data || [];
   const hasActiveFilters = Boolean(
-    urlSearch || status || priority || assignedTo || dueFrom || dueTo || quickFilter
+    urlSearch || status || priority || channel || assignedTo || dueFrom || dueTo || quickFilter
   );
 
   const allSelected = records.length > 0 && records.every((r) => selectedIds.includes(r._id));
@@ -262,16 +272,18 @@ export function RecordsListPage() {
   );
 
   const savedChips = [
-    { key: '', label: 'All Projects' },
-    { key: 'mine', label: 'My projects' },
+    { key: '', label: 'All Campaigns' },
+    { key: 'mine', label: 'My campaigns' },
     { key: 'overdue', label: 'Overdue' },
-    { key: 'high_priority', label: 'High priority' },
+    { key: 'high_priority', label: 'High & Critical' },
+    { key: 'over_budget', label: 'Over Budget' },
   ];
 
   const exportUrl = getExportCsvUrl({
     search: urlSearch,
     status,
     priority,
+    channel,
     assignedTo,
     dueFrom,
     dueTo,
@@ -290,9 +302,9 @@ export function RecordsListPage() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight">Projects</h1>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Campaigns</h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            {pagination.total} project{pagination.total === 1 ? '' : 's'} in{' '}
+            {pagination.total} campaign{pagination.total === 1 ? '' : 's'} in{' '}
             <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
               {tenant?.name}
             </span>
@@ -304,35 +316,35 @@ export function RecordsListPage() {
             className="inline-flex rounded-xl border p-1 shadow-sm"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
-            <button
-              type="button"
-              onClick={() => updateUrlParam('view', 'list', false)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors"
-              style={{
-                backgroundColor: viewMode === 'list' ? 'var(--primary)' : 'transparent',
-                color: viewMode === 'list' ? 'var(--primary-contrast)' : 'var(--muted)',
-              }}
-            >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => updateUrlParam('view', 'board', false)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors"
-              style={{
-                backgroundColor: viewMode === 'board' ? 'var(--primary)' : 'transparent',
-                color: viewMode === 'board' ? 'var(--primary-contrast)' : 'var(--muted)',
-              }}
-            >
-              <Kanban className="h-3.5 w-3.5" />
-              Board
-            </button>
+            {[
+              { id: 'list', label: 'List', icon: List },
+              { id: 'board', label: 'Board', icon: Kanban },
+              { id: 'calendar', label: 'Calendar', icon: Calendar },
+              { id: 'timeline', label: 'Timeline', icon: CalendarRange },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = viewMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => updateUrlParam('view', tab.id, false)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--primary)' : 'transparent',
+                    color: active ? 'var(--primary-contrast)' : 'var(--muted)',
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           <a
             href={exportUrl}
-            download="tenantos-projects.csv"
+            download="tenantos-campaigns.csv"
             className="btn-micro inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-sm hover:bg-[var(--surface-2)]"
             style={{
               backgroundColor: 'var(--surface)',
@@ -433,8 +445,8 @@ export function RecordsListPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search projects by title..."
-              aria-label="Search projects by title"
+              placeholder="Search campaigns or clients..."
+              aria-label="Search campaigns by title or client"
               className="block min-h-[44px] w-full rounded-xl border py-2.5 pl-10 pr-9 text-base focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
               style={selectStyle}
             />
@@ -477,6 +489,21 @@ export function RecordsListPage() {
             {PROJECT_PRIORITIES.map((item) => (
               <option key={item} value={item}>
                 {item}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by channel"
+            value={channel}
+            onChange={(e) => updateUrlParam('channel', e.target.value)}
+            className="min-h-[44px] rounded-xl border px-3.5 py-2.5 text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
+            style={selectStyle}
+          >
+            <option value="">All Channels</option>
+            {CAMPAIGN_CHANNELS.map((ch) => (
+              <option key={ch} value={ch}>
+                {ch}
               </option>
             ))}
           </select>
@@ -699,6 +726,99 @@ export function RecordsListPage() {
             quickStatusMutation.mutate({ id, nextStatus })
           }
         />
+      ) : viewMode === 'calendar' ? (
+        <div
+          className="rounded-2xl border p-5 shadow-card"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
+          <h2 className="font-display text-base font-bold">Campaign Calendar (By Due Date)</h2>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+            Campaigns grouped chronologically by scheduled launch / due date.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(
+              records.reduce((acc, r) => {
+                const key = r.dueDate ? formatDate(r.dueDate) : 'No Due Date';
+                if (!acc[key]) acc[key] = [];
+                acc[key].push(r);
+                return acc;
+              }, {})
+            ).map(([dateLabel, items]) => (
+              <div
+                key={dateLabel}
+                className="rounded-2xl border p-4"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+              >
+                <p className="mb-2.5 flex items-center justify-between text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
+                  <span>{dateLabel}</span>
+                  <span>{items.length}</span>
+                </p>
+                <div className="space-y-2">
+                  {items.map((item) => (
+                    <Link
+                      key={item._id}
+                      to={`/records/${item._id}`}
+                      className="block rounded-xl border p-3 transition-colors hover:bg-[var(--surface-hover)]"
+                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                    >
+                      <p className="truncate text-sm font-bold">{item.title}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <ChannelBadge channel={item.channel || 'Instagram'} />
+                        <StatusBadge status={item.status} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : viewMode === 'timeline' ? (
+        <div
+          className="rounded-2xl border p-5 shadow-card"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
+          <h2 className="font-display text-base font-bold">Campaign Timeline (Start → Due)</h2>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+            Schedule span, channel, and deliverable progress across active campaigns.
+          </p>
+          <div className="mt-4 space-y-3">
+            {records.map((item) => {
+              const ch = item.channel || 'Instagram';
+              const grad = CHANNEL_GRADIENTS[ch] || CHANNEL_GRADIENTS.Instagram;
+              return (
+                <Link
+                  key={item._id}
+                  to={`/records/${item._id}`}
+                  className="table-row-hover block rounded-2xl border p-4"
+                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold">{item.title}</p>
+                      <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                        {item.clientName || 'Internal'} · {formatDate(item.startDate)} → {formatDate(item.dueDate)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ChannelBadge channel={ch} />
+                      <StatusBadge status={item.status} />
+                    </div>
+                  </div>
+                  <div className="mt-3 h-3 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(8, item.progress ?? 0)}%`,
+                        background: grad,
+                      }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       ) : (
         <div
           className="overflow-hidden rounded-2xl border shadow-card"

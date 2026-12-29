@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   Archive,
@@ -8,52 +9,45 @@ import {
   BarChart3,
   Bell,
   Building2,
+  Calendar,
   CheckSquare,
+  ChevronDown,
   FolderKanban,
+  Home,
   Kanban,
   Keyboard,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   Moon,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Radio,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   Users,
   X,
 } from 'lucide-react';
 import { fetchNotifications } from '../api/workspaceApi';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
 import { useToast } from '../context/ToastContext';
+import { formatRelativeTime } from '../utils/format';
 import { Avatar } from './Avatar';
 import { Wordmark } from './Wordmark';
 import { NotificationBell } from './NotificationBell';
 import { CommandPalette } from './CommandPalette';
 import { ShortcutsModal } from './ShortcutsModal';
 
-function resolveRouteHeader(pathname) {
-  if (pathname === '/') return { title: 'Dashboard', section: 'Workspace' };
-  if (pathname === '/records/new') return { title: 'New Project', section: 'Projects' };
-  if (pathname.endsWith('/edit')) return { title: 'Edit Project', section: 'Projects' };
-  if (pathname.startsWith('/records/')) return { title: 'Project Details', section: 'Projects' };
-  if (pathname.startsWith('/records')) return { title: 'Projects', section: 'Workspace' };
-  if (pathname.startsWith('/board')) return { title: 'Board', section: 'Workspace' };
-  if (pathname.startsWith('/my-work')) return { title: 'My Work', section: 'Workspace' };
-  if (pathname.startsWith('/activity')) return { title: 'Activity', section: 'Workspace' };
-  if (pathname.startsWith('/archive')) return { title: 'Archive', section: 'Workspace' };
-  if (pathname.startsWith('/reports')) return { title: 'Reports', section: 'Workspace' };
-  if (pathname.startsWith('/team')) return { title: 'Team', section: 'Organisation' };
-  if (pathname.startsWith('/notifications')) return { title: 'Notifications', section: 'Organisation' };
-  if (pathname.startsWith('/settings')) return { title: 'Settings', section: 'Organisation' };
-  return { title: 'TenantOS', section: 'Workspace' };
-}
-
 export function Layout() {
   const { user, tenant, isAdmin, theme, toggleTheme, logout } = useAuth();
+  const { connected, latestActivity } = useSocket();
+  const reducedMotion = useReducedMotion();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,9 +62,14 @@ export function Layout() {
       return false;
     }
   });
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  const wsRef = useRef(null);
+  const profRef = useRef(null);
 
   const notifQuery = useQuery({
     queryKey: ['notifications', tenant?._id, user?._id],
@@ -85,45 +84,43 @@ export function Layout() {
       try {
         localStorage.setItem('tenantos_sidebar_collapsed', String(next));
       } catch {
-        // Ignore storage errors
+        // ignore storage errors
       }
       return next;
     });
   };
 
   useEffect(() => {
-    setMobileDrawerOpen(false);
-  }, [location.pathname]);
+    setMobileMoreOpen(false);
+    setWorkspaceMenuOpen(false);
+    setProfileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (wsRef.current && !wsRef.current.contains(e.target)) setWorkspaceMenuOpen(false);
+      if (profRef.current && !profRef.current.contains(e.target)) setProfileMenuOpen(false);
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   useEffect(() => {
     let gPrefix = false;
     let gTimer = null;
 
-    function isEditableTarget(target) {
-      if (!target) return false;
-      const tag = target.tagName;
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-    }
-
     function onKeyDown(e) {
+      const tag = e.target?.tagName?.toLowerCase();
+      const isTyping =
+        tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((prev) => !prev);
         return;
       }
 
-      if (e.key === 'Escape') {
-        setMobileDrawerOpen(false);
-        setShortcutsOpen(false);
-        setCommandOpen(false);
-        return;
-      }
-
-      if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) {
-        return;
-      }
-
-      const key = e.key.toLowerCase();
+      if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.key === '?') {
         e.preventDefault();
@@ -131,19 +128,13 @@ export function Layout() {
         return;
       }
 
+      const key = e.key.toLowerCase();
       if (gPrefix) {
         gPrefix = false;
         clearTimeout(gTimer);
-        if (key === 'd') {
-          e.preventDefault();
-          navigate('/');
-        } else if (key === 'p') {
-          e.preventDefault();
-          navigate('/records');
-        } else if (key === 't' && isAdmin) {
-          e.preventDefault();
-          navigate('/team');
-        }
+        if (key === 'd') navigate('/');
+        else if (key === 'p') navigate('/records');
+        else if (key === 't' && isAdmin) navigate('/team');
         return;
       }
 
@@ -176,8 +167,9 @@ export function Layout() {
 
   const workspaceLinks = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/records', label: 'Projects', icon: FolderKanban, end: false },
+    { to: '/records', label: 'Campaigns', icon: FolderKanban, end: true },
     { to: '/board', label: 'Board', icon: Kanban, end: true },
+    { to: '/records?view=calendar', label: 'Calendar', icon: Calendar, end: false, isCalendar: true },
     { to: '/my-work', label: 'My Work', icon: CheckSquare, end: true },
     { to: '/activity', label: 'Activity', icon: Activity, end: true },
     { to: '/archive', label: 'Archive', icon: Archive, end: true },
@@ -196,10 +188,21 @@ export function Layout() {
     { to: '/settings', label: 'Settings', icon: Settings, end: true },
   ];
 
-  const routeInfo = resolveRouteHeader(location.pathname);
+  const isNavItemActive = (item, routerIsActive) => {
+    if (item.isCalendar) {
+      return location.pathname === '/records' && location.search.includes('view=calendar');
+    }
+    if (item.to === '/records') {
+      return (
+        (location.pathname === '/records' && !location.search.includes('view=calendar')) ||
+        location.pathname.startsWith('/records/')
+      );
+    }
+    return routerIsActive;
+  };
 
-  const renderSidebarContent = (isMobileDrawer = false) => {
-    const isRail = !isMobileDrawer && collapsed;
+  const renderSidebarContent = (isMobile = false) => {
+    const isRail = !isMobile && collapsed;
 
     const renderGroup = (title, links) => (
       <div className="space-y-1">
@@ -220,21 +223,24 @@ export function Layout() {
               end={item.end}
               title={isRail ? item.label : undefined}
               aria-label={item.label}
-              className={`group relative flex min-h-[40px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-150 hover:bg-white/[0.08] hover:text-white focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] ${
+              className={`group relative flex min-h-[42px] items-center gap-3 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] ${
                 isRail ? 'justify-center px-2' : ''
               }`}
-              style={({ isActive }) => ({
-                backgroundColor: isActive ? 'var(--sidebar-pill-bg)' : 'transparent',
-                color: isActive ? 'var(--sidebar-text)' : 'var(--sidebar-muted)',
-                boxShadow: isActive && !isRail ? 'inset 3px 0 0 var(--highlight)' : undefined,
-              })}
+              style={({ isActive }) => {
+                const active = isNavItemActive(item, isActive);
+                return {
+                  backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
+                  color: active ? 'var(--brand-text)' : 'var(--sidebar-text)',
+                  fontWeight: active ? 700 : 600,
+                };
+              }}
             >
-              <Icon className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
+              <Icon className="h-4 w-4 shrink-0" />
               {!isRail && <span className="flex-1 truncate">{item.label}</span>}
               {!isRail && item.badge && (
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"
-                  style={{ backgroundColor: 'var(--accent)' }}
+                  className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
                 >
                   {item.badge > 99 ? '99+' : item.badge}
                 </span>
@@ -259,78 +265,40 @@ export function Layout() {
     );
 
     return (
-      <div className="flex h-full flex-col justify-between overflow-y-auto p-3">
-        <div className="space-y-3">
-          <div
-            className={`flex items-center px-1 pt-1 ${
-              isRail ? 'flex-col gap-2 justify-center' : 'justify-between'
-            }`}
-          >
-            <NavLink to="/" className="focus:outline-none">
-              <Wordmark light compact={isRail} />
-            </NavLink>
-            {!isMobileDrawer ? (
+      <div className="flex h-full flex-col overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="space-y-3">
+            <div className={`flex items-center px-2 pt-1 ${isRail ? 'justify-center' : 'justify-between'}`}>
+              {!isRail && (
+                <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                  Navigation
+                </span>
+              )}
               <button
                 type="button"
                 onClick={toggleCollapsed}
                 aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
                 title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white md:inline-flex"
+                className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-2)] md:inline-flex"
+                style={{ color: 'var(--muted)' }}
               >
                 {isRail ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(false)}
-                aria-label="Close navigation menu"
-                className="min-h-[44px] min-w-[44px] rounded-xl p-2 text-white hover:bg-white/10"
-              >
-                <X className="mx-auto h-5 w-5" />
-              </button>
-            )}
-          </div>
-
-          {tenant && (
-            <div
-              className={`flex items-center gap-2.5 rounded-2xl border p-2.5 ${
-                isRail ? 'justify-center' : ''
-              }`}
-              style={{
-                backgroundColor: 'var(--sidebar-surface)',
-                borderColor: 'var(--sidebar-border)',
-              }}
-              title={isRail ? tenant.name : undefined}
-            >
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                <Building2 className="h-4 w-4" />
-              </div>
-              {!isRail && (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-white">{tenant.name}</p>
-                  <p className="text-[11px]" style={{ color: 'var(--sidebar-muted)' }}>
-                    Active Workspace
-                  </p>
-                </div>
-              )}
             </div>
-          )}
 
-          <nav aria-label="Primary sidebar navigation" className="space-y-3">
-            {renderGroup('WORKSPACE', workspaceLinks)}
-            {renderGroup('ORGANISATION', orgLinks)}
-          </nav>
+            <nav aria-label="Primary sidebar navigation" className="space-y-3">
+              {renderGroup('WORKSPACE', workspaceLinks)}
+              {renderGroup('ORGANISATION', orgLinks)}
+            </nav>
+          </div>
         </div>
 
-        <div className="mt-4 space-y-2 border-t pt-3" style={{ borderColor: 'var(--sidebar-border)' }}>
+        <div className="shrink-0 border-t p-3" style={{ borderColor: 'var(--sidebar-border)' }}>
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
             title={isRail ? 'Keyboard shortcuts (?)' : undefined}
-            className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-white/10 ${
+            className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--surface-2)] ${
               isRail ? 'justify-center px-2' : ''
             }`}
             style={{ color: 'var(--sidebar-muted)' }}
@@ -338,119 +306,308 @@ export function Layout() {
             <Keyboard className="h-4 w-4 shrink-0" />
             {!isRail && <span>Keyboard shortcuts (?)</span>}
           </button>
-
-          <div
-            className={`flex items-center gap-2.5 rounded-2xl border p-2 ${
-              isRail ? 'flex-col justify-center' : 'justify-between'
-            }`}
-            style={{
-              backgroundColor: 'var(--sidebar-surface)',
-              borderColor: 'var(--sidebar-border)',
-            }}
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar name={user?.name} avatarUrl={user?.avatarUrl} size="sm" />
-              {!isRail && (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-white">{user?.name}</p>
-                  <p className="truncate text-[11px]" style={{ color: 'var(--sidebar-muted)' }}>
-                    {user?.roleLabel}
-                  </p>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Log out"
-              title="Log out"
-              className="flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center rounded-xl text-white/85 transition-colors hover:bg-white/15 hover:text-white"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </div>
     );
   };
 
   const bottomNavClass =
-    'flex min-h-[48px] flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition-colors';
+    'flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors';
 
   return (
-    <div className="flex min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
+    <div className="flex h-[100dvh] flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
-        style={{ backgroundColor: 'var(--accent)' }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:px-4 focus:py-2 focus:text-sm focus:font-bold"
+        style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
       >
         Skip to content
       </a>
 
-      <aside
-        className={`sticky top-0 hidden h-screen shrink-0 transition-all duration-200 md:block ${
-          collapsed ? 'w-[76px]' : 'w-[260px]'
-        }`}
+      {/* Fixed/Sticky Top Header */}
+      <header
+        className="z-30 shrink-0 border-b backdrop-blur-md"
         style={{
-          backgroundColor: 'var(--sidebar-bg)',
-          borderRight: '1px solid var(--sidebar-border)',
+          backgroundColor: 'var(--surface)',
+          borderColor: 'var(--border)',
         }}
       >
-        {renderSidebarContent(false)}
-      </aside>
+        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Logo + Workspace Switcher */}
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <NavLink to="/" className="shrink-0 focus:outline-none">
+              <Wordmark />
+            </NavLink>
 
-      {mobileDrawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-        >
-          <div
-            className="fixed inset-0 backdrop-blur-sm"
-            style={{ backgroundColor: 'var(--overlay)' }}
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <aside
-            className="relative z-10 h-full w-72 max-w-[85vw] shadow-cardHover"
-            style={{ backgroundColor: 'var(--sidebar-bg)' }}
+            {tenant && (
+              <div className="relative" ref={wsRef}>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceMenuOpen((p) => !p)}
+                  aria-expanded={workspaceMenuOpen}
+                  aria-label="Workspace switcher"
+                  className="inline-flex min-h-[40px] max-w-[190px] items-center gap-2 rounded-full border px-3 py-1.5 text-left text-xs font-bold transition-colors hover:bg-[var(--surface-2)] sm:max-w-[260px]"
+                  style={{
+                    backgroundColor: 'var(--surface-2)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text-strong)',
+                  }}
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand)' }} />
+                  <span className="truncate">{tenant.name}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--muted)' }} />
+                </button>
+
+                {workspaceMenuOpen && (
+                  <div
+                    className="absolute left-0 mt-2 w-72 rounded-2xl border p-4 shadow-card"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: 'var(--brand-soft)', color: 'var(--brand)' }}
+                      >
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-display text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
+                          {tenant.name}
+                        </p>
+                        <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
+                          Slug: {tenant.slug}
+                        </p>
+                        <span
+                          className="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          style={{ backgroundColor: 'var(--success-soft)', color: 'var(--success)' }}
+                        >
+                          <ShieldCheck className="h-3 w-3" />
+                          {user?.roleLabel || 'Member'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                      <NavLink
+                        to="/settings"
+                        className="flex-1 rounded-full border px-3 py-1.5 text-center text-xs font-bold hover:bg-[var(--surface-2)]"
+                        style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
+                      >
+                        Settings
+                      </NavLink>
+                      {isAdmin && (
+                        <NavLink
+                          to="/team"
+                          className="flex-1 rounded-full border px-3 py-1.5 text-center text-xs font-bold hover:bg-[var(--surface-2)]"
+                          style={{ borderColor: 'var(--border)', color: 'var(--brand)' }}
+                        >
+                          Team
+                        </NavLink>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Center: Large Rounded Global Search */}
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open global search"
+            className="hidden h-11 flex-1 max-w-md items-center justify-between gap-2 rounded-full border px-4 text-sm transition-colors hover:border-[var(--border-strong)] lg:flex"
+            style={{
+              backgroundColor: 'var(--surface-2)',
+              borderColor: 'var(--border)',
+              color: 'var(--muted)',
+            }}
           >
-            {renderSidebarContent(true)}
-          </aside>
-        </div>
-      )}
+            <span className="inline-flex items-center gap-2.5 truncate">
+              <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--brand)' }} />
+              <span>Search campaigns, deliverables, or jump...</span>
+            </span>
+            <kbd
+              className="rounded-full border px-2 py-0.5 text-[11px] font-bold"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            >
+              Ctrl+K
+            </kbd>
+          </button>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className="sticky top-0 z-30 border-b backdrop-blur"
-          style={{
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
-          }}
-        >
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+          {/* Right: Live Status, Mobile Search, Notifications, Theme, Profile, CTA */}
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold sm:inline-flex"
+              style={{
+                backgroundColor: connected ? 'var(--success-soft)' : 'var(--surface-2)',
+                borderColor: 'var(--border)',
+                color: connected ? 'var(--success)' : 'var(--muted)',
+              }}
+              title={connected ? 'Socket.IO real-time sync active' : 'Reconnecting'}
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: connected ? 'var(--success)' : 'var(--muted)' }}
+              />
+              {connected ? 'Live' : 'Sync'}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Search"
+              className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)] lg:hidden"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            >
+              <Search className="h-4 w-4" style={{ color: 'var(--brand)' }} />
+            </button>
+
+            <NotificationBell />
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--text)',
+              }}
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" style={{ color: 'var(--warning)' }} />
+              ) : (
+                <Moon className="h-4 w-4" style={{ color: 'var(--brand)' }} />
+              )}
+            </button>
+
+            {/* Profile Dropdown */}
+            <div className="relative" ref={profRef}>
               <button
                 type="button"
-                onClick={() => setMobileDrawerOpen(true)}
-                aria-label="Open navigation menu"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border md:hidden"
+                onClick={() => setProfileMenuOpen((p) => !p)}
+                aria-label="Profile menu"
+                aria-expanded={profileMenuOpen}
+                className="flex min-h-[44px] items-center gap-2 rounded-full border py-1 pl-1.5 pr-2.5 transition-colors hover:bg-[var(--surface-2)]"
                 style={{
                   backgroundColor: 'var(--surface)',
                   borderColor: 'var(--border)',
                   color: 'var(--text)',
                 }}
               >
-                <Menu className="h-5 w-5" />
+                <Avatar name={user?.name} avatarUrl={user?.avatarUrl} size="sm" />
+                <span
+                  title={user?.name}
+                  className="hidden max-w-[160px] truncate text-xs font-bold xl:inline"
+                >
+                  {user?.name}
+                </span>
+                <ChevronDown className="hidden h-3.5 w-3.5 sm:inline" style={{ color: 'var(--muted)' }} />
               </button>
 
-              {location.pathname !== '/' && (
+              {profileMenuOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-56 rounded-2xl border p-2 shadow-card"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <div className="border-b px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                    <p className="truncate text-xs font-bold" style={{ color: 'var(--text-strong)' }}>
+                      {user?.name}
+                    </p>
+                    <p className="truncate text-[11px]" style={{ color: 'var(--muted)' }}>
+                      {user?.email}
+                    </p>
+                  </div>
+                  <NavLink
+                    to="/settings"
+                    className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-[var(--surface-2)]"
+                  >
+                    <Settings className="h-4 w-4" />
+                    Settings & Theme
+                  </NavLink>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setShortcutsOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold hover:bg-[var(--surface-2)]"
+                  >
+                    <Keyboard className="h-4 w-4" />
+                    Keyboard Shortcuts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold hover:bg-[var(--danger-soft)]"
+                    style={{ color: 'var(--danger)' }}
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {location.pathname !== '/records/new' && (
+              <NavLink
+                to="/records/new"
+                className="btn-micro hidden min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold shadow-sm sm:inline-flex"
+                style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+              >
+                <Plus className="h-4 w-4" />
+                New Campaign
+              </NavLink>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Desktop & Tablet Fixed Left Sidebar with Internal Scroll */}
+        <aside
+          className={`hidden h-full shrink-0 overflow-hidden border-r transition-all duration-200 md:flex md:flex-col ${
+            collapsed ? 'w-[76px]' : 'w-[248px]'
+          }`}
+          style={{
+            backgroundColor: 'var(--sidebar-bg)',
+            borderColor: 'var(--sidebar-border)',
+          }}
+        >
+          {renderSidebarContent(false)}
+        </aside>
+
+        {/* Scrollable Main Content + Fixed Bottom Live Bar */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 overflow-y-auto px-4 py-6 pb-24 focus:outline-none sm:px-6 md:pb-8 lg:px-8"
+          >
+            <div className="mx-auto w-full max-w-7xl">
+              {location.pathname !== '/' && location.pathname.startsWith('/records/') && (
                 <button
                   type="button"
                   onClick={() => navigate(-1)}
-                  aria-label="Go back"
-                  title="Go back"
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
+                  className="mb-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors hover:bg-[var(--surface-2)]"
                   style={{
                     backgroundColor: 'var(--surface)',
                     borderColor: 'var(--border)',
@@ -458,117 +615,136 @@ export function Layout() {
                   }}
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Back</span>
+                  Back
                 </button>
               )}
 
-              <div className="min-w-0">
-                <p
-                  className="hidden text-[11px] font-bold uppercase tracking-wider sm:block"
-                  style={{ color: 'var(--muted)' }}
+              <motion.div
+                key={location.pathname + location.search}
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+              >
+                <Suspense
+                  fallback={
+                    <div className="space-y-4">
+                      <div
+                        className="h-24 animate-pulse rounded-2xl border"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                      />
+                      <div
+                        className="h-64 animate-pulse rounded-2xl border"
+                        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+                      />
+                    </div>
+                  }
                 >
-                  {routeInfo.section}
-                </p>
-                <p
-                  className="truncate font-display text-base font-extrabold sm:text-lg"
-                  style={{ color: 'var(--text-strong)' }}
-                >
-                  {routeInfo.title}
-                </p>
-              </div>
+                  <Outlet />
+                </Suspense>
+              </motion.div>
             </div>
+          </main>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                aria-label="Open global search"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--muted)',
-                }}
-              >
-                <Search className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                <span className="hidden sm:inline">Search</span>
-                <kbd
-                  className="hidden rounded-full border px-2 py-0.5 text-[10px] font-bold lg:inline"
-                  style={{
-                    backgroundColor: 'var(--surface-2)',
-                    borderColor: 'var(--border)',
-                    color: 'var(--text)',
-                  }}
-                >
-                  Ctrl+K
-                </kbd>
-              </button>
-
-              <NotificationBell />
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-                className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--text)',
-                }}
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4" style={{ color: 'var(--warning)' }} />
-                ) : (
-                  <Moon className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                )}
-              </button>
-
+          {/* Slim Live Activity Bar (Desktop, non-overlapping) */}
+          <footer
+            aria-label="Live workspace activity bar"
+            className="z-20 hidden shrink-0 items-center justify-between gap-4 border-t px-6 py-2.5 backdrop-blur-md md:flex"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+            }}
+          >
+            <div className="flex min-w-0 items-center gap-3">
               <span
-                className="hidden h-6 w-px sm:inline-block"
-                style={{ backgroundColor: 'var(--border)' }}
-                aria-hidden="true"
-              />
-
-              <NavLink
-                to="/records/new"
-                className="hidden min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.98] sm:inline-flex"
-                style={{ backgroundColor: 'var(--accent)' }}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: 'var(--brand-soft)', color: 'var(--brand)' }}
               >
-                <Plus className="h-4 w-4" />
-                New Project
-              </NavLink>
+                <Radio className="h-3.5 w-3.5" />
+              </span>
+              <p className="truncate text-xs font-semibold" style={{ color: 'var(--text)' }}>
+                {latestActivity ? (
+                  <>
+                    <span className="font-bold">{latestActivity.message}</span>
+                    <span className="ml-2 font-normal" style={{ color: 'var(--muted)' }}>
+                      {formatRelativeTime(latestActivity.timestamp)}
+                    </span>
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--muted)' }}>
+                    {connected
+                      ? `Connected to ${tenant?.name || 'workspace'} live stream — updates appear here instantly`
+                      : 'Connecting to live campaign stream...'}
+                  </span>
+                )}
+              </p>
             </div>
-          </div>
-        </header>
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 pb-24 focus:outline-none sm:px-6 md:pb-10 lg:px-8"
-        >
-          <div className="animate-page-enter">
-            <Suspense
-              fallback={
-                <div className="space-y-4">
-                  <div
-                    className="h-24 animate-pulse rounded-2xl border"
-                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-                  />
-                  <div
-                    className="h-64 animate-pulse rounded-2xl border"
-                    style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-                  />
-                </div>
-              }
-            >
-              <Outlet />
-            </Suspense>
-          </div>
-        </main>
+            <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+              {connected ? 'Socket.IO Live' : 'Offline'}
+            </span>
+          </footer>
+        </div>
       </div>
 
+      {/* Mobile Bottom Sheet "More" Menu */}
+      {mobileMoreOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-end md:hidden"
+          style={{ backgroundColor: 'var(--overlay)' }}
+          onClick={() => setMobileMoreOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl border-t p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-card"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-base font-bold" style={{ color: 'var(--text-strong)' }}>
+                More Workspace Tools
+              </h2>
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen(false)}
+                aria-label="Close menu"
+                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[var(--surface-2)]"
+                style={{ color: 'var(--muted)' }}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { to: '/records?view=calendar', label: 'Calendar', icon: Calendar },
+                { to: '/my-work', label: 'My Work', icon: CheckSquare },
+                { to: '/archive', label: 'Archive', icon: Archive },
+                { to: '/reports', label: 'Reports', icon: BarChart3 },
+                ...(isAdmin ? [{ to: '/team', label: 'Team', icon: Users }] : []),
+                { to: '/notifications', label: 'Notifications', icon: Bell },
+                { to: '/settings', label: 'Settings', icon: Settings },
+                { to: '/records/new', label: 'New Campaign', icon: Plus },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold"
+                    style={{
+                      backgroundColor: 'var(--surface-2)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" style={{ color: 'var(--brand)' }} />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Fixed Bottom Nav (Home, Campaigns, Board, Activity, More) */}
       <nav
         aria-label="Mobile bottom navigation"
         className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
@@ -582,64 +758,49 @@ export function Layout() {
           end
           className={bottomNavClass}
           style={({ isActive }) => ({
-            color: isActive ? 'var(--accent)' : 'var(--muted)',
-            boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+            color: isActive ? 'var(--brand)' : 'var(--muted)',
           })}
         >
-          <LayoutDashboard className="h-5 w-5" />
-          Dashboard
+          <Home className="h-5 w-5" />
+          Home
         </NavLink>
         <NavLink
           to="/records"
           className={bottomNavClass}
           style={({ isActive }) => ({
-            color: isActive ? 'var(--accent)' : 'var(--muted)',
-            boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
+            color: isActive ? 'var(--brand)' : 'var(--muted)',
           })}
         >
           <FolderKanban className="h-5 w-5" />
-          Projects
+          Campaigns
         </NavLink>
-        <NavLink to="/records/new" className={bottomNavClass} aria-label="New Project">
-          <span
-            className="btn-micro flex h-9 w-9 items-center justify-center rounded-full text-white shadow"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
-            <Plus className="h-5 w-5" />
-          </span>
+        <NavLink
+          to="/board"
+          end
+          className={bottomNavClass}
+          style={({ isActive }) => ({
+            color: isActive ? 'var(--brand)' : 'var(--muted)',
+          })}
+        >
+          <Kanban className="h-5 w-5" />
+          Board
         </NavLink>
-        {isAdmin ? (
-          <NavLink
-            to="/team"
-            end
-            className={bottomNavClass}
-            style={({ isActive }) => ({
-              color: isActive ? 'var(--accent)' : 'var(--muted)',
-              boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
-            })}
-          >
-            <Users className="h-5 w-5" />
-            Team
-          </NavLink>
-        ) : (
-          <NavLink
-            to="/my-work"
-            end
-            className={bottomNavClass}
-            style={({ isActive }) => ({
-              color: isActive ? 'var(--accent)' : 'var(--muted)',
-              boxShadow: isActive ? 'inset 0 2px 0 var(--accent)' : undefined,
-            })}
-          >
-            <CheckSquare className="h-5 w-5" />
-            My Work
-          </NavLink>
-        )}
+        <NavLink
+          to="/activity"
+          end
+          className={bottomNavClass}
+          style={({ isActive }) => ({
+            color: isActive ? 'var(--brand)' : 'var(--muted)',
+          })}
+        >
+          <Activity className="h-5 w-5" />
+          Activity
+        </NavLink>
         <button
           type="button"
-          onClick={() => setMobileDrawerOpen(true)}
+          onClick={() => setMobileMoreOpen(true)}
           className={bottomNavClass}
-          style={{ color: 'var(--muted)' }}
+          style={{ color: mobileMoreOpen ? 'var(--brand)' : 'var(--muted)' }}
         >
           <MoreHorizontal className="h-5 w-5" />
           More

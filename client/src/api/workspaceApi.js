@@ -35,8 +35,8 @@ export async function fetchOptionalSession() {
   return res.data.data;
 }
 
-export async function fetchWorkspaceSummary() {
-  const res = await apiClient.get('/workspace/summary');
+export async function fetchWorkspaceSummary(days = 30) {
+  const res = await apiClient.get('/workspace/summary', { params: { days } });
   return res.data.data;
 }
 
@@ -211,5 +211,23 @@ export async function uploadUserAvatar(file) {
 
 export async function removeUserAvatar() {
   const res = await apiClient.delete('/settings/avatar');
+  return res.data.data;
+}
+
+export async function uploadCampaignAttachment(campaignId, file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await apiClient.post(`/campaigns/${campaignId}/attachments`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data.data;
+}
+
+export function getAttachmentUrl(campaignId, attachmentId) {
+  return `/api/campaigns/${campaignId}/attachments/${attachmentId}`;
+}
+
+export async function deleteCampaignAttachment(campaignId, attachmentId) {
+  const res = await apiClient.delete(`/campaigns/${campaignId}/attachments/${attachmentId}`);
   return res.data.data;
 }

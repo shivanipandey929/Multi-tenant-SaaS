@@ -1,11 +1,18 @@
-# TenantOS — Module 3: Tenant Workspace & Data Management
+# TenantOS — Module 3: Agency Campaign Workspace & Data Management
 
-Multi-tenant B2B workspace and project management platform built with the **MERN** stack (MongoDB, Express.js, React, Node.js).
+Multi-tenant B2B SaaS **Agency Campaign Management** platform built with the **MERN** stack (MongoDB, Express.js, React, Node.js) and **Socket.IO**.
 
 ## Key Features
 
-- **Zero Seeded Default State**: Starts cleanly with `0` organizations, `0` users, `0` projects, and `0` activities.
-- **Token-Driven Light & Dark Mode**: CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--border`, `--primary`, `--accent`, chart tokens) applied before React mounts (`index.html` inline script) with zero white flash, syncing system preference, `localStorage`, and user DB profile.
+- **Zero Seeded Default State**: Starts cleanly with `0` organizations, `0` users, `0` campaigns, and `0` activities.
+- **Dark-First Brand Theme (Light & Dark Mode)**: CSS custom properties (`--bg`, `--surface`, `--text`, `--muted`, `--border`, `--primary`, `--accent`, `--brand-gradient`, channel tokens) applied before React mounts (`index.html` inline script) with zero white flash, syncing `localStorage` and user DB profile.
+- **Agency Campaign Workflows**:
+  - Campaigns with `clientName`, `channel` (`Instagram`, `YouTube`, `Email`, `Paid Ads`, `Website`, `Events`), `budget`, `spent`, `goal`, `startDate`, `dueDate`, `tags`, 6 statuses (`Planned`, `In Progress`, `In Review`, `Live`, `Completed`, `On Hold`), and 4 priorities (`Low`, `Medium`, `High`, `Critical`).
+  - Four workspace views: **List**, **Board** (drag-and-drop with Framer Motion / dnd-kit), **Calendar**, and **Timeline**.
+  - Campaign detail tabs: **Overview** (with 5MB tenant-scoped file attachments), **Deliverables**, **Comments** (with `@mention` notifications), **Activity**, and **Budget**.
+- **Real-Time Collaboration (Socket.IO)**:
+  - Socket connections authenticated via `httpOnly` JWT cookie; clients join only `tenant:<tenantId>`.
+  - Live **Team Online** story rings, bottom **Live Activity Bar**, `"Live"` connection indicator, and instant query updates across windows.
 - **Responsive App-Shell Navigation**:
   - Desktop fixed collapsible left sidebar (`260px` / `76px` icon rail) with org card, role-aware links, user profile card, and keyboard shortcuts (`Ctrl+K`, `N`, `G+D/P/T`, `?`).
   - Tablet icon rail by default; mobile slide-in drawer + fixed bottom navigation bar with safe-area padding.
@@ -72,15 +79,16 @@ npm run dev
 | `GET` | `/api/workspace/my-work` | Auth | Projects & subtasks assigned to the current user, grouped by due date |
 | `GET` | `/api/workspace/activity` | Auth | Filterable workspace activity timeline (`userId`, `action`, `from`, `to`, `page`, `limit`) |
 | `GET` | `/api/workspace/reports/export.csv` | Auth | Filtered CSV report export |
-| `GET` / `POST` | `/api/projects` *(alias `/api/records`)* | Auth | Search, filter, `dueFrom`/`dueTo`, `archived=true`, sort, paginate, or create |
+| `GET` / `POST` | `/api/campaigns` *(aliases `/api/projects`, `/api/records`)* | Auth | Search, filter (`channel`, `over_budget`), `dueFrom`/`dueTo`, `archived=true`, sort, paginate, or create |
 | `GET` | `/api/projects/export` | Auth | Export current filtered view as CSV |
 | `POST` | `/api/projects/bulk` | Auth + Role | Bulk status update, assign, or archive (Admin) |
-| `GET`/`PATCH`/`PUT`/`DELETE` | `/api/projects/:id` | Auth + Role | Single project read/update or soft-delete archive (`404` across tenants) |
+| `GET`/`PATCH`/`PUT`/`DELETE` | `/api/projects/:id` | Auth + Role | Single campaign read/update or soft-delete archive (`404` across tenants) |
 | `PATCH` | `/api/projects/:id/status` | Auth + Role | Fast status transition with activity log |
-| `POST` | `/api/projects/:id/restore` | Admin | Restore an archived project back to active |
-| `DELETE` | `/api/projects/:id/permanent` | Admin | Permanently delete archived project + tasks + comments |
-| `GET`/`POST`/`PATCH`/`DELETE` | `/api/projects/:id/tasks` | Auth + Role | Subtasks checklist driving project `progress %` |
-| `GET`/`POST`/`PATCH`/`DELETE` | `/api/projects/:id/comments` | Auth / Author | Threaded project comments |
+| `POST` | `/api/projects/:id/restore` | Admin | Restore an archived campaign back to active |
+| `DELETE` | `/api/projects/:id/permanent` | Admin | Permanently delete archived campaign + deliverables + comments |
+| `POST`/`GET`/`DELETE` | `/api/projects/:id/attachments` | Auth + Role | Tenant-scoped file attachments (max 5MB) |
+| `GET`/`POST`/`PATCH`/`DELETE` | `/api/projects/:id/tasks` | Auth + Role | Deliverables checklist driving campaign `progress %` |
+| `GET`/`POST`/`PATCH`/`DELETE` | `/api/projects/:id/comments` | Auth / Author | Threaded campaign comments with `@mention` notifications |
 | `GET` | `/api/projects/:id/activities` | Auth | Project-specific activity timeline |
 | `GET` / `PATCH` / `POST` | `/api/notifications` | Auth | Sync deadline alerts, list, mark read / read-all |
 | `GET` / `POST` / `PATCH` | `/api/team` | Admin (write) | Member directory + workload, add, change role, deactivate |
@@ -93,4 +101,3 @@ npm run dev
 ## Screenshots
 
 Responsive screenshots across `375px` (mobile), `768px` (tablet), and `1366px` (desktop) in both Light and Dark themes are stored in [docs/screenshots](docs/screenshots).
-"# Multi-tenant-SaaS" 

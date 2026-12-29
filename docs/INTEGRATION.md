@@ -96,7 +96,8 @@ Missing or invalid `x-service-api-key` returns `401 UNAUTHORIZED` or `403 FORBID
 ## 5. Module 3 API Endpoints Summary
 
 - **Health**: `GET /api/health`
-- **Projects (canonical & legacy alias)**: `/api/projects/*` and `/api/records/*`
+- **Real-Time (Socket.IO)**: `/socket.io` authenticated from the `httpOnly` JWT cookie; sockets join only `tenant:<tenantId>` from the verified token.
+- **Campaigns (canonical & legacy aliases)**: `/api/campaigns/*`, `/api/projects/*`, and `/api/records/*`
   - `GET /api/projects` (supports `search`, `status`, `priority`, `assignedTo`, `dueFrom`, `dueTo`, `quickFilter`, `archived=true`, `sortBy`, `sortOrder`, `page`, `limit`)
   - `POST /api/projects`
   - `PATCH /api/projects/:id/status` (fast status transition + activity log)

@@ -60,9 +60,9 @@ export function CommandPalette({ isOpen, onClose, onOpenShortcuts }) {
   if (!isOpen) return null;
 
   const commands = [
-    { id: 'new-project', label: 'Create New Project', icon: Plus, action: () => navigate('/records/new') },
+    { id: 'new-project', label: 'Create New Campaign', icon: Plus, action: () => navigate('/records/new') },
     { id: 'dashboard', label: 'Go to Dashboard', icon: LayoutDashboard, action: () => navigate('/') },
-    { id: 'projects', label: 'Go to Projects List', icon: FolderKanban, action: () => navigate('/records') },
+    { id: 'projects', label: 'Go to Campaigns List', icon: FolderKanban, action: () => navigate('/records') },
     { id: 'kanban', label: 'Open Kanban Board', icon: Kanban, action: () => navigate('/board') },
     { id: 'my-work', label: 'Go to My Work', icon: CheckSquare, action: () => navigate('/my-work') },
     { id: 'activity', label: 'Go to Activity Timeline', icon: Activity, action: () => navigate('/activity') },

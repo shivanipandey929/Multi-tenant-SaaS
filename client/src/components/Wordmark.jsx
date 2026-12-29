@@ -14,26 +14,26 @@ export function Wordmark({ light = false, compact = false }) {
           width="36"
           height="36"
           rx="11"
-          fill={light ? 'var(--sidebar-surface)' : 'var(--primary-deep)'}
+          fill={light ? 'rgba(255,255,255,0.2)' : 'var(--brand)'}
         />
-        <rect x="8" y="9" width="13" height="10" rx="3" fill="var(--primary-contrast)" />
+        <rect x="8" y="9" width="13" height="10" rx="3" fill="#FFFFFF" />
         <rect
           x="15"
           y="17"
           width="13"
           height="10"
           rx="3"
-          fill="var(--primary-soft)"
-          fillOpacity="0.88"
+          fill="#FFFFFF"
+          fillOpacity="0.68"
         />
-        <circle cx="25.5" cy="11.5" r="3.5" fill="var(--accent)" />
+        <circle cx="25.5" cy="11.5" r="3.5" fill={light ? '#FFD166' : '#FFFFFF'} />
       </svg>
       {!compact && (
         <span
           className="font-display text-lg font-extrabold tracking-tight"
-          style={{ color: light ? 'var(--sidebar-text)' : 'var(--text-strong)' }}
+          style={{ color: light ? '#FFFFFF' : 'var(--text-strong)' }}
         >
-          Tenant<span style={{ color: 'var(--accent)' }}>OS</span>
+          Tenant<span style={{ color: light ? '#FFE8D6' : 'var(--brand-text)' }}>OS</span>
         </span>
       )}
     </div>

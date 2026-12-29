@@ -1,13 +1,13 @@
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
-  BarChart,
   Bar,
-  Cell,
+  BarChart,
   CartesianGrid,
+  Cell,
   LabelList,
   Pie,
   PieChart,
@@ -25,36 +25,51 @@ import {
   ArrowUpRight,
   CalendarClock,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   Clock,
+  DollarSign,
+  Flame,
   FolderKanban,
-  Layers,
   Minus,
+  Radio,
   Sparkles,
-  UserCheck,
   X,
 } from 'lucide-react';
-import { fetchWorkspaceSummary } from '../api/workspaceApi';
+import { fetchRecords, fetchWorkspaceSummary } from '../api/workspaceApi';
 import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { PRIORITY_COLORS, PROJECT_STATUSES, STATUS_COLORS } from '../constants/project';
+import { useSocket } from '../context/SocketContext';
+import {
+  CAMPAIGN_CHANNELS,
+  CHANNEL_COLORS,
+  CHANNEL_GRADIENTS,
+  PROJECT_PRIORITIES,
+  PROJECT_STATUSES,
+  STATUS_COLORS,
+} from '../constants/project';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { Avatar } from '../components/Avatar';
-import { DueBadge, PriorityBadge, StatusBadge } from '../components/Badge';
+import { ChannelBadge, DueBadge, PriorityBadge } from '../components/Badge';
+import { CampaignCard, CHANNEL_ICONS } from '../components/CampaignCard';
 import { EmptyChartIllustration, EmptyProjectsIllustration } from '../components/Illustrations';
 import { formatDate, formatRelativeTime } from '../utils/format';
 import { useChartTokens } from '../utils/useChartTokens';
 import { usePageTitle } from '../utils/usePageTitle';
 
 const ACTION_TOKEN_MAP = {
-  created: { text: 'Created', bg: 'var(--success-soft)', color: 'var(--success)' },
-  updated: { text: 'Updated', bg: 'var(--primary-soft)', color: 'var(--primary)' },
-  status_changed: { text: 'Status', bg: 'var(--info-soft)', color: 'var(--info)' },
-  deleted: { text: 'Deleted', bg: 'var(--danger-soft)', color: 'var(--danger)' },
-  task_added: { text: 'Task added', bg: 'var(--primary-soft)', color: 'var(--primary)' },
-  task_updated: { text: 'Task updated', bg: 'var(--info-soft)', color: 'var(--info)' },
-  task_deleted: { text: 'Task removed', bg: 'var(--danger-soft)', color: 'var(--danger)' },
-  comment_added: { text: 'Commented', bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  created: { text: 'created', bg: 'var(--success-soft)', color: 'var(--success)' },
+  updated: { text: 'updated', bg: 'var(--primary-soft)', color: 'var(--primary)' },
+  status_changed: { text: 'moved', bg: 'var(--info-soft)', color: 'var(--info)' },
+  archived: { text: 'archived', bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  restored: { text: 'restored', bg: 'var(--success-soft)', color: 'var(--success)' },
+  deleted: { text: 'deleted', bg: 'var(--danger-soft)', color: 'var(--danger)' },
+  task_added: { text: 'added deliverable on', bg: 'var(--primary-soft)', color: 'var(--primary)' },
+  task_completed: { text: 'completed deliverable on', bg: 'var(--success-soft)', color: 'var(--success)' },
+  task_updated: { text: 'updated deliverable on', bg: 'var(--info-soft)', color: 'var(--info)' },
+  task_deleted: { text: 'removed deliverable on', bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  comment_added: { text: 'commented on', bg: 'var(--accent-soft)', color: 'var(--accent)' },
 };
 
 function getGreeting() {
@@ -68,7 +83,7 @@ function TrendBadge({ trend, invertGood = false }) {
   if (!trend || trend.direction === 'flat') {
     return (
       <span
-        className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+        className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold"
         style={{ backgroundColor: 'var(--surface-2)', color: 'var(--muted)' }}
       >
         <Minus className="h-3 w-3" />
@@ -76,8 +91,10 @@ function TrendBadge({ trend, invertGood = false }) {
       </span>
     );
   }
+
   const isUp = trend.direction === 'up';
   const isPositive = invertGood ? !isUp : isUp;
+
   return (
     <span
       className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold"
@@ -132,30 +149,27 @@ const DashboardCharts = memo(function DashboardCharts({
   data,
   chartTokens,
   statusChartData,
-  priorityChartData,
-  hasPriorityData,
+  channelChartData,
+  budgetChartData,
+  hasStatusData,
+  hasChannelData,
   has30dData,
+  days,
 }) {
-  const tooltipStyle = {
-    borderRadius: '12px',
-    backgroundColor: chartTokens.tooltipBg,
-    border: `1px solid ${chartTokens.tooltipBorder}`,
-    color: chartTokens.tooltipText,
-    fontSize: '12px',
-  };
-
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Created vs Completed 30 Days */}
+      {/* 1. Created vs Completed Area Chart */}
       <div
-        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-7"
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-7"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base font-bold">Created vs Completed (30 Days)</h2>
+            <h2 className="font-display text-base font-bold">
+              Campaigns Created vs Completed ({days}d)
+            </h2>
             <p className="text-xs" style={{ color: 'var(--muted)' }}>
-              Daily delivery velocity across your workspace
+              Daily launch &amp; delivery velocity
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold">
@@ -176,10 +190,7 @@ const DashboardCharts = memo(function DashboardCharts({
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
             >
               <EmptyChartIllustration className="h-16 w-16" />
-              <p className="mt-2 text-sm font-semibold">No 30-day activity yet</p>
-              <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                Created and completed project trends appear here automatically.
-              </p>
+              <p className="mt-2 text-sm font-semibold">No activity in the last {days} days</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -236,32 +247,31 @@ const DashboardCharts = memo(function DashboardCharts({
         </div>
       </div>
 
-      {/* Priority Split Donut */}
+      {/* 2. Campaigns by Status Donut */}
       <div
-        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-5"
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-5"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div>
-          <h2 className="font-display text-base font-bold">Priority Split</h2>
+          <h2 className="font-display text-base font-bold">Campaigns by Status</h2>
           <p className="text-xs" style={{ color: 'var(--muted)' }}>
-            Distribution across High, Medium, and Low
+            Live workflow distribution
           </p>
         </div>
-
         <div className="relative mt-4 h-48 w-full">
-          {!hasPriorityData ? (
+          {!hasStatusData ? (
             <div
               className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
             >
               <EmptyChartIllustration className="h-16 w-16" />
-              <p className="mt-2 text-sm font-semibold">No priority data yet</p>
+              <p className="mt-2 text-sm font-semibold">No campaign status data yet</p>
             </div>
           ) : (
             <>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="font-display text-2xl font-extrabold tabular-nums">
-                  {priorityChartData.reduce((sum, p) => sum + p.value, 0)}
+                  {data?.totalRecords ?? 0}
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
                   Total
@@ -270,14 +280,14 @@ const DashboardCharts = memo(function DashboardCharts({
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={priorityChartData}
+                    data={statusChartData}
                     dataKey="value"
                     nameKey="name"
                     innerRadius={52}
                     outerRadius={78}
-                    paddingAngle={4}
+                    paddingAngle={3}
                   >
-                    {priorityChartData.map((entry) => (
+                    {statusChartData.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
@@ -287,79 +297,55 @@ const DashboardCharts = memo(function DashboardCharts({
             </>
           )}
         </div>
-
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {priorityChartData.map((item) => (
+          {statusChartData.slice(0, 6).map((item) => (
             <div
               key={item.name}
-              className="rounded-xl px-3 py-2 text-center"
+              className="rounded-xl px-2.5 py-1.5 text-center"
               style={{ backgroundColor: 'var(--surface-2)' }}
             >
-              <div
-                className="flex items-center justify-center gap-1.5 text-[11px] font-bold"
-                style={{ color: 'var(--muted)' }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                {item.name}
+              <div className="flex items-center justify-center gap-1 text-[10px] font-bold" style={{ color: 'var(--muted)' }}>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                <span className="truncate">{item.name}</span>
               </div>
-              <p className="mt-0.5 font-display text-base font-extrabold">{item.value}</p>
+              <p className="font-display text-sm font-extrabold tabular-nums">{item.value}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Projects by Status */}
+      {/* 3. Campaigns by Channel Bar Chart */}
       <div
-        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-6"
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-6"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div>
-          <h2 className="font-display text-base font-bold">Projects by Status</h2>
+          <h2 className="font-display text-base font-bold">Campaigns by Channel</h2>
           <p className="text-xs" style={{ color: 'var(--muted)' }}>
-            Current stage breakdown
+            Distribution across Instagram, YouTube, Email, Paid Ads, Website &amp; Events
           </p>
         </div>
         <div className="mt-4 h-56 w-full">
-          {data?.totalRecords === 0 ? (
+          {!hasChannelData ? (
             <div
               className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
             >
               <EmptyProjectsIllustration className="h-16 w-16" />
-              <p className="mt-2 text-sm font-semibold">No projects created yet</p>
+              <p className="mt-2 text-sm font-semibold">No channel campaigns yet</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={statusChartData} margin={{ top: 20, right: 12, left: -20, bottom: 0 }}>
+              <BarChart data={channelChartData} margin={{ top: 20, right: 12, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
-                <XAxis
-                  dataKey="status"
-                  tick={{ fontSize: 12, fill: chartTokens.axis }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: chartTokens.axis }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--primary-soft)', radius: 8 }}
-                  content={<CustomChartTooltip />}
-                />
-                <Bar dataKey="count" name="Projects" radius={[10, 10, 0, 0]} maxBarSize={56}>
-                  {statusChartData.map((entry) => (
-                    <Cell key={entry.status} fill={entry.color} />
+                <XAxis dataKey="channel" tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: 'var(--primary-soft)', radius: 8 }} content={<CustomChartTooltip />} />
+                <Bar dataKey="count" name="Campaigns" radius={[10, 10, 0, 0]} maxBarSize={48}>
+                  {channelChartData.map((entry) => (
+                    <Cell key={entry.channel} fill={entry.color} />
                   ))}
-                  <LabelList
-                    dataKey="count"
-                    position="top"
-                    style={{ fill: chartTokens.axis, fontSize: 12, fontWeight: 700 }}
-                  />
+                  <LabelList dataKey="count" position="top" style={{ fill: chartTokens.axis, fontSize: 12, fontWeight: 700 }} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -367,16 +353,74 @@ const DashboardCharts = memo(function DashboardCharts({
         </div>
       </div>
 
-      {/* Workload per Team Member */}
+      {/* 4. Budget vs Spent (Top 5 Campaigns) + Total Gauge */}
       <div
-        className="card-elevated rounded-2xl border p-6 shadow-card lg:col-span-6"
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-6"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold">Budget vs Spent (Top 5)</h2>
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              Total spent ${(data?.totalSpent || 0).toLocaleString()} of ${(data?.totalBudget || 0).toLocaleString()} ({data?.budgetUsedPercentage ?? 0}%)
+            </p>
+          </div>
+          <span
+            className="rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums"
+            style={{
+              backgroundColor: (data?.budgetUsedPercentage ?? 0) > 100 ? 'var(--danger-soft)' : 'var(--primary-soft)',
+              color: (data?.budgetUsedPercentage ?? 0) > 100 ? 'var(--danger)' : 'var(--primary)',
+            }}
+          >
+            {data?.budgetUsedPercentage ?? 0}% used
+          </span>
+        </div>
+
+        {/* Total Budget Gauge */}
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-2)' }}>
+          <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${Math.min(100, data?.budgetUsedPercentage ?? 0)}%`,
+              background: (data?.budgetUsedPercentage ?? 0) > 100 ? 'var(--danger)' : 'var(--brand-gradient)',
+            }}
+          />
+        </div>
+
+        <div className="mt-4 h-48 w-full">
+          {budgetChartData.length === 0 ? (
+            <div
+              className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
+            >
+              <DollarSign className="h-8 w-8" style={{ color: 'var(--muted)' }} />
+              <p className="mt-2 text-sm font-semibold">Add campaign budgets to compare spend</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={budgetChartData} margin={{ top: 10, right: 8, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
+                <XAxis dataKey="shortTitle" tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: 'var(--primary-soft)', radius: 8 }} content={<CustomChartTooltip />} />
+                <Bar dataKey="budget" name="Budget ($)" fill={chartTokens.primary} radius={[8, 8, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="spent" name="Spent ($)" fill={chartTokens.accent} radius={[8, 8, 0, 0]} maxBarSize={28} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      {/* 5. Workload per Team Member */}
+      <div
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-6"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold">Workload per Team Member</h2>
             <p className="text-xs" style={{ color: 'var(--muted)' }}>
-              Active vs completed projects per teammate
+              Active vs completed campaigns per teammate
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold">
@@ -390,56 +434,68 @@ const DashboardCharts = memo(function DashboardCharts({
             </span>
           </div>
         </div>
-        <div className="mt-4 h-56 w-full">
+        <div className="mt-4 h-52 w-full">
           {!(data?.memberWorkload || []).some((m) => m.total > 0) ? (
             <div
               className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed p-6 text-center"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
             >
               <EmptyChartIllustration className="h-16 w-16" />
-              <p className="mt-2 text-sm font-semibold">No assigned projects yet</p>
+              <p className="mt-2 text-sm font-semibold">No assigned campaigns yet</p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={data.memberWorkload}
-                margin={{ top: 10, right: 8, left: -20, bottom: 0 }}
-              >
+              <BarChart data={data.memberWorkload} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: chartTokens.axis }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 11, fill: chartTokens.axis }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--primary-soft)', radius: 8 }}
-                  content={<CustomChartTooltip />}
-                />
-                <Bar
-                  dataKey="active"
-                  name="Active"
-                  stackId="a"
-                  fill={chartTokens.primary}
-                  maxBarSize={42}
-                />
-                <Bar
-                  dataKey="completed"
-                  name="Completed"
-                  stackId="a"
-                  fill={chartTokens.completed}
-                  radius={[8, 8, 0, 0]}
-                  maxBarSize={42}
-                />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: 'var(--primary-soft)', radius: 8 }} content={<CustomChartTooltip />} />
+                <Bar dataKey="active" name="Active" stackId="a" fill={chartTokens.primary} maxBarSize={42} />
+                <Bar dataKey="completed" name="Completed" stackId="a" fill={chartTokens.completed} radius={[8, 8, 0, 0]} maxBarSize={42} />
               </BarChart>
             </ResponsiveContainer>
           )}
+        </div>
+      </div>
+
+      {/* 6. Deadline Calendar Heatmap (Next 35 Days) */}
+      <div
+        className="card-elevated rounded-[20px] border p-6 shadow-card lg:col-span-6"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold">Deadline Calendar Heatmap</h2>
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              Next 35 days of scheduled campaign launches &amp; due dates
+            </p>
+          </div>
+          <Link to="/records?view=calendar" className="link-underline text-xs font-bold" style={{ color: 'var(--accent)' }}>
+            Full Calendar
+          </Link>
+        </div>
+
+        <div className="mt-4 grid grid-cols-7 gap-2">
+          {(data?.deadlineHeatmap || []).map((cell) => {
+            const bg =
+              cell.count === 0
+                ? 'var(--surface-2)'
+                : cell.count === 1
+                ? 'var(--primary-soft)'
+                : 'var(--accent)';
+            const fg = cell.count >= 2 ? '#FFFFFF' : 'var(--text)';
+            return (
+              <div
+                key={cell.date}
+                title={`${cell.label}: ${cell.count} campaign(s) due`}
+                className="flex h-10 flex-col items-center justify-center rounded-xl border text-[10px] font-bold transition-transform hover:scale-105"
+                style={{ backgroundColor: bg, borderColor: 'var(--border)', color: fg }}
+              >
+                <span className="opacity-80">{cell.label.split(' ')[1]}</span>
+                {cell.count > 0 && <span className="text-[9px]">{cell.count}</span>}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -449,40 +505,52 @@ const DashboardCharts = memo(function DashboardCharts({
 export function DashboardPage() {
   usePageTitle('Dashboard');
   const { tenant, user, isAdmin } = useAuth();
+  const { onlineUserIds } = useSocket();
   const chartTokens = useChartTokens();
+  const [days, setDays] = useState(30);
   const [selectedKpi, setSelectedKpi] = useState(null);
+  const [selectedChannel, setSelectedChannel] = useState('');
+  const [quickChip, setQuickChip] = useState('');
+  const [statusChip, setStatusChip] = useState('');
+  const [priorityChip, setPriorityChip] = useState('');
+  const [sortChip, setSortChip] = useState('createdAt');
+  const attentionRef = useRef(null);
+  const campaignsRef = useRef(null);
+
+  const scrollRow = (ref, dir) => {
+    if (!ref.current) return;
+    ref.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
+  };
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['workspace-summary', tenant?._id],
-    queryFn: fetchWorkspaceSummary,
+    queryKey: ['workspace-summary', tenant?._id, days],
+    queryFn: () => fetchWorkspaceSummary(days),
+    enabled: Boolean(tenant?._id),
+  });
+
+  const feedQuery = useQuery({
+    queryKey: ['dashboard-feed', tenant?._id, selectedChannel, quickChip, statusChip, priorityChip, sortChip],
+    queryFn: () =>
+      fetchRecords({
+        channel: selectedChannel || undefined,
+        quickFilter: quickChip || undefined,
+        status: statusChip || undefined,
+        priority: priorityChip || undefined,
+        sortBy: sortChip,
+        sortOrder: sortChip === 'dueDate' ? 'asc' : 'desc',
+        limit: 12,
+      }),
     enabled: Boolean(tenant?._id),
   });
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div
-          className="h-24 animate-pulse rounded-2xl border shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[...Array(5)].map((_, i) => (
-            <div
-              key={i}
-              className="h-32 animate-pulse rounded-2xl border shadow-card"
-              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-            />
+        <div className="h-24 animate-pulse rounded-[20px] border shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-36 animate-pulse rounded-[20px] border shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }} />
           ))}
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div
-            className="h-80 animate-pulse rounded-2xl border shadow-card"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          />
-          <div
-            className="h-80 animate-pulse rounded-2xl border shadow-card"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          />
         </div>
       </div>
     );
@@ -490,104 +558,114 @@ export function DashboardPage() {
 
   if (isError) {
     return (
-      <div
-        className="rounded-2xl border p-6"
-        style={{
-          backgroundColor: 'var(--danger-soft)',
-          borderColor: 'var(--danger)',
-          color: 'var(--danger)',
-        }}
-      >
-        <div className="flex items-center gap-2 font-display text-base font-bold">
+      <div className="rounded-2xl border border-l-4 p-6 shadow-card" style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+        <div className="flex items-center gap-2 font-display text-lg font-bold">
           <AlertCircle className="h-5 w-5" />
-          Failed to load workspace summary
+          Unable to load dashboard
         </div>
         <p className="mt-1 text-sm">{extractErrorMessage(error)}</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="mt-4 min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-white"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
+        <button type="button" onClick={() => refetch()} className="btn-micro mt-4 min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-white" style={{ backgroundColor: 'var(--accent)' }}>
           Retry
         </button>
       </div>
     );
   }
 
-  const firstName = (user?.name || 'there').split(' ')[0];
+  const greetingName = (user?.name || 'there').replace(/_/g, ' ').trim();
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   });
 
-  const dueThisWeek = data?.dueSoonCount ?? 0;
-  const overdueTotal = data?.overdueCount ?? 0;
-  const contextLine =
-    data?.totalRecords === 0
-      ? 'Start by creating your first project or inviting your team.'
-      : overdueTotal > 0
-      ? `${dueThisWeek} project${dueThisWeek === 1 ? '' : 's'} due this week • ${overdueTotal} overdue`
-      : dueThisWeek > 0
-      ? `${dueThisWeek} project${dueThisWeek === 1 ? '' : 's'} due this week`
-      : 'All active deadlines are on schedule.';
-
   const byStatus = data?.byStatus || {};
-  const byPriority = data?.byPriority || {};
+  const byChannel = data?.byChannel || {};
   const trends = data?.trends || {};
 
   const statusChartData = PROJECT_STATUSES.map((status) => ({
-    status,
-    count: byStatus[status] || 0,
-    color: STATUS_COLORS[status],
+    name: status,
+    value: byStatus[status] || 0,
+    color: STATUS_COLORS[status] || 'var(--primary)',
+  })).filter((d) => d.value > 0);
+
+  const channelChartData = CAMPAIGN_CHANNELS.map((ch) => ({
+    channel: ch,
+    count: byChannel[ch] || 0,
+    color: CHANNEL_COLORS[ch] || 'var(--primary)',
   }));
 
-  const priorityChartData = ['High', 'Medium', 'Low'].map((priority) => ({
-    name: priority,
-    value: byPriority[priority] || 0,
-    color: PRIORITY_COLORS[priority],
+  const budgetChartData = (data?.topBudgetCampaigns || []).map((c) => ({
+    ...c,
+    shortTitle: c.title.length > 14 ? `${c.title.slice(0, 12)}…` : c.title,
   }));
 
-  const hasPriorityData = priorityChartData.some((d) => d.value > 0);
-  const has30dData = (data?.createdVsCompleted30d || []).some(
-    (d) => d.created > 0 || d.completed > 0
-  );
+  const hasStatusData = statusChartData.length > 0;
+  const hasChannelData = channelChartData.some((d) => d.count > 0);
+  const has30dData = (data?.createdVsCompleted30d || []).some((d) => d.created > 0 || d.completed > 0);
+  const sparkData = (data?.createdVsCompleted30d || []).slice(-10);
 
+  const activeTeam = data?.teamMembers || [];
+  const mergedOnline = new Set([
+    ...(data?.onlineUserIds || []).map(String),
+    ...onlineUserIds.map(String),
+    String(user?._id || ''),
+  ]);
+
+  const attentionBanners = [
+    ...(data?.overdueProjects || []).map((c) => ({
+      id: `od-${c._id}`,
+      campaignId: c._id,
+      title: c.title,
+      badge: `${c.daysLate}d overdue`,
+      subtitle: `${c.channel || 'Instagram'} · ${c.clientName || 'Internal Brand'}`,
+      tone: 'danger',
+      actionLabel: 'Review',
+    })),
+    ...(data?.due48hCampaigns || []).map((c) => ({
+      id: `48h-${c._id}`,
+      campaignId: c._id,
+      title: c.title,
+      badge: 'Due in 48h',
+      subtitle: `${formatDate(c.dueDate)} · ${c.channel || 'Instagram'}`,
+      tone: 'warning',
+      actionLabel: 'Open',
+    })),
+    ...(data?.overBudgetCampaigns || []).map((c) => ({
+      id: `ob-${c._id}`,
+      campaignId: c._id,
+      title: c.title,
+      badge: 'Over budget',
+      subtitle: `$${Number(c.spent || 0).toLocaleString()} / $${Number(c.budget || 0).toLocaleString()}`,
+      tone: 'danger',
+      actionLabel: 'Check Budget',
+    })),
+  ];
+
+  const feedCampaigns = feedQuery.data?.data || data?.myAssignedProjects || [];
+
+  const overdueTotal = data?.overdueCount ?? 0;
   const cards = [
     {
-      key: 'total',
-      label: 'Total Projects',
-      value: data?.totalRecords ?? 0,
+      key: 'active',
+      label: 'Active Campaigns',
+      value: data?.activeCount ?? 0,
       trend: trends.totalRecords,
-      subtext: 'vs previous 7 days',
+      subtext: `${data?.totalRecords ?? 0} total in agency`,
       to: '/records',
       icon: FolderKanban,
+      color: 'var(--primary)',
       bg: 'var(--primary-soft)',
-      fg: 'var(--primary)',
     },
     {
-      key: 'inProgress',
-      label: 'In Progress',
-      value: data?.inProgressCount ?? 0,
+      key: 'live',
+      label: 'Live Now',
+      value: data?.liveCount ?? 0,
       trend: trends.inProgress,
-      subtext: 'Active workstreams',
-      to: '/records?status=In+Progress',
-      icon: Layers,
-      bg: 'var(--info-soft)',
-      fg: 'var(--info)',
-    },
-    {
-      key: 'completed',
-      label: 'Completed',
-      value: data?.completedCount ?? 0,
-      trend: trends.completed,
-      subtext: `${data?.completionPercentage ?? 0}% completion rate`,
-      badge: `${data?.completionPercentage ?? 0}%`,
-      to: '/records?status=Completed',
-      icon: CheckCircle2,
-      bg: 'var(--success-soft)',
-      fg: 'var(--success)',
+      subtext: 'Currently running in market',
+      to: '/records?status=Live',
+      icon: Radio,
+      color: 'var(--accent)',
+      bg: 'var(--accent-soft)',
     },
     {
       key: 'overdue',
@@ -595,129 +673,284 @@ export function DashboardPage() {
       value: overdueTotal,
       trend: trends.overdue,
       invertGood: true,
-      subtext: overdueTotal > 0 ? 'Needs immediate focus' : 'Zero overdue items',
+      subtext: overdueTotal > 0 ? 'Needs immediate focus' : 'All launches on schedule',
       highlight: overdueTotal > 0,
       to: '/records?quickFilter=overdue',
       icon: AlertTriangle,
+      color: overdueTotal > 0 ? 'var(--danger)' : 'var(--muted)',
       bg: overdueTotal > 0 ? 'var(--danger-soft)' : 'var(--surface-2)',
-      fg: overdueTotal > 0 ? 'var(--danger)' : 'var(--muted)',
     },
     {
-      key: 'dueSoon',
-      label: 'Due in 7 Days',
-      value: dueThisWeek,
-      trend: trends.dueSoon,
-      subtext: 'Upcoming deadlines',
-      to: '/records',
-      icon: CalendarClock,
-      bg: 'var(--warning-soft)',
-      fg: 'var(--warning)',
+      key: 'budget',
+      label: 'Budget Used %',
+      value: data?.budgetUsedPercentage ?? 0,
+      suffix: '%',
+      trend: trends.completed,
+      subtext: `$${(data?.totalSpent || 0).toLocaleString()} / $${(data?.totalBudget || 0).toLocaleString()}`,
+      to: '/reports',
+      icon: DollarSign,
+      color: (data?.budgetUsedPercentage ?? 0) > 100 ? 'var(--danger)' : 'var(--success)',
+      bg: (data?.budgetUsedPercentage ?? 0) > 100 ? 'var(--danger-soft)' : 'var(--success-soft)',
     },
   ];
 
   const onboarding = data?.onboarding;
   const onboardingItems = [
-    {
-      key: 'createdFirstProject',
-      done: onboarding?.createdFirstProject,
-      label: 'Create your first project',
-      to: '/records/new',
-    },
-    {
-      key: 'invitedTeammate',
-      done: onboarding?.invitedTeammate,
-      label: 'Invite a teammate',
-      to: isAdmin ? '/team' : '/records',
-    },
-    {
-      key: 'assignedProject',
-      done: onboarding?.assignedProject,
-      label: 'Assign a project to someone',
-      to: '/records',
-    },
-    {
-      key: 'completedProject',
-      done: onboarding?.completedProject,
-      label: 'Mark one project completed',
-      to: '/records',
-    },
+    { key: 'createdFirstProject', done: onboarding?.createdFirstProject, label: 'Launch first campaign', to: '/records/new' },
+    { key: 'invitedTeammate', done: onboarding?.invitedTeammate, label: 'Invite agency teammate', to: isAdmin ? '/team' : '/records' },
+    { key: 'assignedProject', done: onboarding?.assignedProject, label: 'Assign a campaign owner', to: '/records' },
+    { key: 'completedProject', done: onboarding?.completedProject, label: 'Complete a campaign', to: '/records' },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Greeting Banner */}
+      {/* Greeting + Date Range Selector */}
       <div
-        className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-6 shadow-card sm:flex-row sm:items-center"
+        className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[20px] border p-6 shadow-card sm:flex-row sm:items-center"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
-          borderLeft: '4px solid var(--primary)',
         }}
       >
-        <div>
-          <p
-            className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: 'var(--primary)' }}
-          >
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 w-1.5"
+          style={{ background: 'var(--brand-gradient)' }}
+        />
+        <div className="pl-2">
+          <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--brand-text)' }}>
             {todayLabel} · {data?.tenant?.name || tenant?.name}
           </p>
           <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {getGreeting()}, {firstName}
+            {getGreeting()}, {greetingName}
           </h1>
-          <p className="mt-1 text-sm font-medium" style={{ color: 'var(--muted)' }}>
-            {contextLine}
+          <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
+            {attentionBanners.length} campaign{attentionBanners.length === 1 ? '' : 's'} need attention today
           </p>
         </div>
 
-        <Link
-          to="/records"
-          className="btn-micro group inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border px-4 py-2.5 text-sm font-semibold hover:bg-[var(--surface-2)] sm:self-auto"
-          style={{
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border-strong)',
-            color: 'var(--text-strong)',
-          }}
-        >
-          Open Projects
-          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-full border p-1"
+            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+            aria-label="Chart date range"
+          >
+            {[7, 30, 90].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDays(d)}
+                className="min-h-[34px] rounded-full px-3.5 py-1 text-xs font-bold transition-colors"
+                style={{
+                  backgroundColor: days === d ? 'var(--brand)' : 'transparent',
+                  color: days === d ? 'var(--on-brand)' : 'var(--muted)',
+                }}
+              >
+                {d}d
+              </button>
+            ))}
+          </div>
+
+          <Link
+            to="/records"
+            className="btn-micro group inline-flex min-h-[42px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold hover:bg-[var(--surface-2)]"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--text-strong)' }}
+          >
+            All Campaigns
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
       </div>
+
+      {/* What's on your mind? — Circular Channel Icons */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-extrabold tracking-tight" style={{ color: 'var(--text-strong)' }}>
+            What&apos;s on your mind?
+          </h2>
+          {selectedChannel && (
+            <button
+              type="button"
+              onClick={() => setSelectedChannel('')}
+              className="text-xs font-bold hover:underline"
+              style={{ color: 'var(--brand)' }}
+            >
+              Clear channel ({selectedChannel})
+            </button>
+          )}
+        </div>
+
+        <div className="no-scrollbar flex items-center gap-4 overflow-x-auto pb-2">
+          {CAMPAIGN_CHANNELS.map((ch) => {
+            const Icon = CHANNEL_ICONS[ch] || Sparkles;
+            const active = selectedChannel === ch;
+            const count = byChannel[ch] || 0;
+            return (
+              <button
+                key={ch}
+                type="button"
+                onClick={() => setSelectedChannel((prev) => (prev === ch ? '' : ch))}
+                className="group flex shrink-0 flex-col items-center gap-2 focus:outline-none"
+              >
+                <span
+                  className="relative flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-card transition-transform duration-150 group-hover:-translate-y-1"
+                  style={{
+                    background: active ? CHANNEL_GRADIENTS[ch] : 'var(--surface)',
+                    borderColor: active ? 'var(--brand)' : 'var(--border)',
+                    color: active ? '#FFFFFF' : CHANNEL_COLORS[ch],
+                  }}
+                >
+                  <Icon className="h-6 w-6" />
+                  <span
+                    className="absolute -bottom-1 -right-1 flex h-6 min-w-[24px] items-center justify-center rounded-full border px-1.5 text-[10px] font-extrabold"
+                    style={{
+                      backgroundColor: active ? 'var(--text-strong)' : 'var(--surface-2)',
+                      borderColor: 'var(--border)',
+                      color: active ? 'var(--surface)' : 'var(--text-strong)',
+                    }}
+                  >
+                    {count}
+                  </span>
+                </span>
+                <span
+                  className="text-xs font-bold"
+                  style={{ color: active ? 'var(--brand)' : 'var(--text)' }}
+                >
+                  {ch}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Needs Attention Banner Carousel */}
+      {attentionBanners.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-extrabold tracking-tight" style={{ color: 'var(--text-strong)' }}>
+              Needs attention
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => scrollRow(attentionRef, -1)}
+                aria-label="Scroll attention carousel left"
+                className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)]"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollRow(attentionRef, 1)}
+                aria-label="Scroll attention carousel right"
+                className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)]"
+                style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div ref={attentionRef} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-1">
+            {attentionBanners.map((item) => (
+              <Link
+                key={item.id}
+                to={`/records/${item.campaignId}`}
+                className="card-interactive flex w-[280px] shrink-0 snap-start items-center justify-between gap-3 rounded-2xl border p-4 shadow-card sm:w-[310px]"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: item.tone === 'danger' ? 'var(--danger)' : 'var(--warning)',
+                }}
+              >
+                <div className="min-w-0">
+                  <span
+                    className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+                    style={{
+                      backgroundColor: item.tone === 'danger' ? 'var(--danger-soft)' : 'var(--warning-soft)',
+                      color: item.tone === 'danger' ? 'var(--danger)' : 'var(--warning)',
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                  <p className="mt-1.5 truncate font-display text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
+                    {item.title}
+                  </p>
+                  <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
+                    {item.subtitle}
+                  </p>
+                </div>
+                <span
+                  className="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold"
+                  style={{ backgroundColor: 'var(--brand-soft)', color: 'var(--brand)' }}
+                >
+                  {item.actionLabel}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Team Online Story-Style Avatar Rings */}
+      {activeTeam.length > 0 && (
+        <div
+          className="rounded-[20px] border px-5 py-3.5 shadow-card"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-4 overflow-x-auto pb-1">
+            <span className="shrink-0 text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+              Team Online ({mergedOnline.size})
+            </span>
+            {activeTeam.map((member) => {
+              const isOnline = mergedOnline.has(String(member._id));
+              return (
+                <div key={member._id} className="flex shrink-0 items-center gap-2">
+                  <div
+                    className="rounded-full p-[2.5px] transition-transform hover:scale-105"
+                    style={{
+                      background: isOnline ? 'var(--brand-gradient)' : 'var(--border)',
+                    }}
+                  >
+                    <div className="rounded-full p-0.5" style={{ backgroundColor: 'var(--surface)' }}>
+                      <Avatar name={member.name} avatarUrl={member.avatarUrl} size="sm" />
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="max-w-[96px] truncate text-xs font-bold">{member.name}</p>
+                    <p className="text-[10px] font-semibold" style={{ color: isOnline ? 'var(--success)' : 'var(--muted)' }}>
+                      {isOnline ? 'Online' : 'Offline'}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Onboarding Checklist */}
       {onboarding && !onboarding.isComplete && (
-        <div
-          className="rounded-2xl border p-6 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
+        <div className="rounded-[20px] border p-6 shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl"
-                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-              >
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl text-white" style={{ background: 'var(--brand-gradient)' }}>
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-display text-base font-bold">Workspace Setup Checklist</h2>
+                <h2 className="font-display text-base font-bold">Agency Setup Checklist</h2>
                 <p className="text-xs" style={{ color: 'var(--muted)' }}>
                   {onboarding.completedSteps} of {onboarding.totalSteps} steps completed
                 </p>
               </div>
             </div>
-            <div
-              className="h-2.5 w-full overflow-hidden rounded-full sm:w-48"
-              style={{ backgroundColor: 'var(--surface-2)' }}
-            >
+            <div className="h-2.5 w-full overflow-hidden rounded-full sm:w-48" style={{ backgroundColor: 'var(--surface-2)' }}>
               <div
                 className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${(onboarding.completedSteps / onboarding.totalSteps) * 100}%`,
-                  backgroundColor: 'var(--accent)',
-                }}
+                style={{ width: `${(onboarding.completedSteps / onboarding.totalSteps) * 100}%`, background: 'var(--brand-gradient)' }}
               />
             </div>
           </div>
-
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {onboardingItems.map((step) => (
               <Link
@@ -730,375 +963,329 @@ export function DashboardPage() {
                   color: step.done ? 'var(--success)' : 'var(--text)',
                 }}
               >
-                {step.done ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: 'var(--success)' }} />
-                ) : (
-                  <Circle className="h-5 w-5 shrink-0" style={{ color: 'var(--muted)' }} />
-                )}
-                <span className={step.done ? 'line-through opacity-85' : ''}>{step.label}</span>
+                {step.done ? <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: 'var(--success)' }} /> : <Circle className="h-5 w-5 shrink-0" style={{ color: 'var(--muted)' }} />}
+                <span className={step.done ? 'line-through' : ''}>{step.label}</span>
               </Link>
             ))}
           </div>
         </div>
       )}
 
-      {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {/* 4 KPI Cards with Sparkline */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <button
-              key={card.label}
+              key={card.key}
               type="button"
               onClick={() => setSelectedKpi(card)}
-              className="card-interactive group rounded-2xl border p-5 text-left shadow-card focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
+              className="card-interactive group rounded-[20px] border p-5 text-left shadow-card focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)]"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: card.highlight ? 'var(--danger)' : 'var(--border)',
               }}
             >
               <div className="flex items-center justify-between">
-                <span
-                  className="text-xs font-bold uppercase tracking-wider"
-                  style={{ color: 'var(--muted)' }}
-                >
+                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
                   {card.label}
                 </span>
-                <div
-                  className="rounded-xl p-2 transition-transform group-hover:scale-105"
-                  style={{ backgroundColor: card.bg, color: card.fg }}
-                >
+                <div className="rounded-xl p-2" style={{ backgroundColor: card.bg, color: card.color }}>
                   <Icon className="h-4 w-4" />
                 </div>
               </div>
               <div className="mt-3 flex items-baseline justify-between gap-2">
-                <div className="flex items-baseline gap-2">
-                  <p
-                    className="font-display text-3xl font-extrabold tracking-tight tabular-nums"
-                    style={{ color: card.highlight ? 'var(--danger)' : 'var(--text-strong)' }}
-                  >
-                    <AnimatedNumber value={card.value} />
-                  </p>
-                  {card.badge && (
-                    <span
-                      className="rounded-full px-2 py-0.5 text-xs font-bold"
-                      style={{ backgroundColor: 'var(--success-soft)', color: 'var(--success)' }}
-                    >
-                      {card.badge}
-                    </span>
-                  )}
-                </div>
+                <p className="font-display text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: card.highlight ? 'var(--danger)' : 'var(--text-strong)' }}>
+                  <AnimatedNumber value={card.value} suffix={card.suffix || ''} />
+                </p>
                 <TrendBadge trend={card.trend} invertGood={card.invertGood} />
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
-                  {card.subtext}
-                </p>
-                <span
-                  className="text-[11px] font-semibold opacity-0 transition-opacity group-hover:opacity-100"
-                  style={{ color: 'var(--primary)' }}
-                >
-                  Details →
-                </span>
-              </div>
+              {sparkData.length > 0 && (
+                <div className="mt-2 h-8 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={sparkData}>
+                      <Area type="monotone" dataKey="created" stroke={card.color} strokeWidth={1.8} fill={card.bg} isAnimationActive={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+              <p className="mt-1 text-xs font-medium" style={{ color: 'var(--muted)' }}>
+                {card.subtext}
+              </p>
             </button>
           );
         })}
       </div>
 
-      {/* Charts */}
+      {/* Your Campaigns Horizontal Carousel + Filter Chip Row */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-extrabold tracking-tight" style={{ color: 'var(--text-strong)' }}>
+              Your campaigns
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              {selectedChannel ? `Filtered by ${selectedChannel}` : 'Live workspace campaigns'} · Swipe horizontally
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollRow(campaignsRef, -1)}
+              aria-label="Scroll campaigns left"
+              className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)]"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollRow(campaignsRef, 1)}
+              aria-label="Scroll campaigns right"
+              className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)]"
+              style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <Link to="/records" className="ml-1 text-xs font-bold hover:underline" style={{ color: 'var(--brand-text)' }}>
+              View all
+            </Link>
+          </div>
+        </div>
+
+        {/* Filter Chip Row */}
+        <div className="no-scrollbar flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Sort campaigns"
+            value={sortChip}
+            onChange={(e) => setSortChip(e.target.value)}
+            className="min-h-[36px] rounded-full border px-3.5 text-xs font-bold focus:outline-none"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', color: 'var(--text)' }}
+          >
+            <option value="createdAt">Sort: Newest</option>
+            <option value="dueDate">Sort: Due Date</option>
+            <option value="budget">Sort: Budget</option>
+          </select>
+
+          <select
+            aria-label="Filter by status"
+            value={statusChip}
+            onChange={(e) => setStatusChip(e.target.value)}
+            className="min-h-[36px] rounded-full border px-3.5 text-xs font-bold focus:outline-none"
+            style={{
+              backgroundColor: statusChip ? 'var(--brand)' : 'var(--surface)',
+              borderColor: statusChip ? 'var(--brand)' : 'var(--border)',
+              color: statusChip ? 'var(--on-brand)' : 'var(--text)',
+            }}
+          >
+            <option value="">Status: All</option>
+            {PROJECT_STATUSES.map((s) => (
+              <option key={s} value={s} style={{ backgroundColor: 'var(--surface)', color: 'var(--text)' }}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by priority"
+            value={priorityChip}
+            onChange={(e) => setPriorityChip(e.target.value)}
+            className="min-h-[36px] rounded-full border px-3.5 text-xs font-bold focus:outline-none"
+            style={{
+              backgroundColor: priorityChip ? 'var(--brand)' : 'var(--surface)',
+              borderColor: priorityChip ? 'var(--brand)' : 'var(--border)',
+              color: priorityChip ? 'var(--on-brand)' : 'var(--text)',
+            }}
+          >
+            <option value="">Priority: All</option>
+            {PROJECT_PRIORITIES.map((p) => (
+              <option key={p} value={p} style={{ backgroundColor: 'var(--surface)', color: 'var(--text)' }}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          {[
+            { key: 'due_week', label: 'Due this week' },
+            { key: 'my_projects', label: 'My campaigns' },
+            { key: 'over_budget', label: 'Over budget' },
+          ].map((chip) => {
+            const active = quickChip === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setQuickChip((prev) => (prev === chip.key ? '' : chip.key))}
+                className="min-h-[36px] rounded-full border px-4 text-xs font-bold transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--brand)' : 'var(--surface)',
+                  borderColor: active ? 'var(--brand)' : 'var(--border)',
+                  color: active ? 'var(--on-brand)' : 'var(--text)',
+                }}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {!feedCampaigns.length ? (
+          <div className="rounded-2xl border border-dashed p-8 text-center" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)' }}>
+            <EmptyProjectsIllustration className="mx-auto h-16 w-16" />
+            <p className="mt-2 text-sm font-semibold">No matching campaigns yet</p>
+            <Link
+              to="/records/new"
+              className="mt-3 inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs font-bold"
+              style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+            >
+              Launch a Campaign
+            </Link>
+          </div>
+        ) : (
+          <div ref={campaignsRef} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+            {feedCampaigns.map((camp, idx) => (
+              <CampaignCard key={camp._id} campaign={camp} index={idx} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recharts Visualizations */}
       <DashboardCharts
         data={data}
         chartTokens={chartTokens}
         statusChartData={statusChartData}
-        priorityChartData={priorityChartData}
-        hasPriorityData={hasPriorityData}
+        channelChartData={channelChartData}
+        budgetChartData={budgetChartData}
+        hasStatusData={hasStatusData}
+        hasChannelData={hasChannelData}
         has30dData={has30dData}
+        days={days}
       />
 
-      {/* 4 Actionable Panels */}
+      {/* Actionable Panels: Needs Attention & Recent Activity */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Overdue */}
-        <div
-          className="card-elevated rounded-2xl border p-6 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <div
-            className="mb-4 flex items-center justify-between border-b pb-3.5"
-            style={{ borderColor: 'var(--border)' }}
-          >
+        {/* Needs Attention (Overdue + Due 48h + Over Budget) */}
+        <div className="card-elevated rounded-[20px] border p-6 shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+          <div className="mb-4 flex items-center justify-between border-b pb-3.5" style={{ borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-3">
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl"
-                style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
-              >
-                <AlertTriangle className="h-4 w-4" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}>
+                <Flame className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-display text-base font-bold">Overdue Projects</h2>
+                <h2 className="font-display text-base font-bold">Needs Attention</h2>
                 <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                  Past due date
+                  Overdue, due within 48h, or over budget
                 </p>
               </div>
             </div>
-            <Link
-              to="/records?quickFilter=overdue"
-              className="link-underline text-xs font-bold"
-              style={{ color: 'var(--accent)' }}
-            >
-              View all
+            <Link to="/records?quickFilter=overdue" className="link-underline text-xs font-bold" style={{ color: 'var(--accent)' }}>
+              View overdue
             </Link>
           </div>
 
-          {!data?.overdueProjects?.length ? (
-            <div
-              className="rounded-xl border border-dashed p-6 text-center"
-              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
-            >
-              <p className="text-sm font-semibold">Nothing overdue</p>
-              <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                Projects past their due date appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {data.overdueProjects.map((project) => (
-                <Link
-                  key={project._id}
-                  to={`/records/${project._id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:opacity-90"
-                  style={{
-                    backgroundColor: 'var(--danger-soft)',
-                    borderColor: 'var(--danger)',
-                  }}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{project.title}</p>
-                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                      {project.assignedTo?.name || 'Unassigned'} · Due {formatDate(project.dueDate)}
-                    </p>
-                  </div>
-                  <span
-                    className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
-                    style={{ backgroundColor: 'var(--danger)' }}
-                  >
-                    {project.daysLate}d late
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+          <div className="space-y-2.5">
+            {(data?.overdueProjects || []).slice(0, 3).map((c) => (
+              <Link key={`od-${c._id}`} to={`/records/${c._id}`} className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)]" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{c.title}</p>
+                  <p className="text-xs" style={{ color: 'var(--danger)' }}>{c.daysLate}d overdue · {c.channel}</p>
+                </div>
+                <PriorityBadge priority={c.priority} />
+              </Link>
+            ))}
 
-        {/* Due in 7 Days */}
-        <div
-          className="card-elevated rounded-2xl border p-6 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <div
-            className="mb-4 flex items-center gap-3 border-b pb-3.5"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{ backgroundColor: 'var(--warning-soft)', color: 'var(--warning)' }}
-            >
-              <CalendarClock className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="font-display text-base font-bold">Due in 7 Days</h2>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                Upcoming deadlines
-              </p>
-            </div>
-          </div>
+            {(data?.due48hCampaigns || []).slice(0, 2).map((c) => (
+              <Link key={`48-${c._id}`} to={`/records/${c._id}`} className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)]" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{c.title}</p>
+                  <p className="text-xs" style={{ color: 'var(--warning)' }}>Due within 48h · {formatDate(c.dueDate)}</p>
+                </div>
+                <ChannelBadge channel={c.channel || 'Instagram'} />
+              </Link>
+            ))}
 
-          {!data?.dueSoonProjects?.length ? (
-            <div
-              className="rounded-xl border border-dashed p-6 text-center"
-              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
-            >
-              <p className="text-sm font-semibold">Clear week ahead</p>
-              <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                No projects due within the next 7 days.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {data.dueSoonProjects.map((project) => (
-                <Link
-                  key={project._id}
-                  to={`/records/${project._id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)]"
-                  style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{project.title}</p>
-                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                      {project.assignedTo?.name || 'Unassigned'} · Due {formatDate(project.dueDate)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <DueBadge dueDate={project.dueDate} status={project.status} />
-                    <PriorityBadge priority={project.priority} />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+            {(data?.overBudgetCampaigns || []).slice(0, 2).map((c) => (
+              <Link key={`ob-${c._id}`} to={`/records/${c._id}`} className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)]" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{c.title}</p>
+                  <p className="text-xs" style={{ color: 'var(--danger)' }}>
+                    Over budget: ${c.spent.toLocaleString()} / ${c.budget.toLocaleString()}
+                  </p>
+                </div>
+                <ChannelBadge channel={c.channel || 'Instagram'} />
+              </Link>
+            ))}
 
-        {/* My Assigned Projects */}
-        <div
-          className="card-elevated rounded-2xl border p-6 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <div
-            className="mb-4 flex items-center justify-between border-b pb-3.5"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl"
-                style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary)' }}
-              >
-                <UserCheck className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="font-display text-base font-bold">My Assigned Projects</h2>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                  Assigned to {user?.name}
+            {!(data?.overdueProjects?.length || data?.due48hCampaigns?.length || data?.overBudgetCampaigns?.length) && (
+              <div className="rounded-xl border border-dashed p-6 text-center" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}>
+                <p className="text-sm font-semibold">All campaigns are healthy</p>
+                <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+                  Zero overdue, urgent, or over-budget campaigns.
                 </p>
               </div>
-            </div>
-            <Link
-              to={`/records?assignedTo=${user?._id || ''}`}
-              className="link-underline text-xs font-bold"
-              style={{ color: 'var(--accent)' }}
-            >
-              View all
-            </Link>
+            )}
           </div>
-
-          {!data?.myAssignedProjects?.length ? (
-            <div
-              className="flex flex-col items-center rounded-xl border border-dashed p-6 text-center"
-              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
-            >
-              <EmptyProjectsIllustration className="h-16 w-16" />
-              <p className="mt-2 text-sm font-semibold">No projects assigned to you</p>
-            </div>
-          ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-              {data.myAssignedProjects.map((project) => (
-                <Link
-                  key={project._id}
-                  to={`/records/${project._id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl py-3 transition-colors hover:bg-[var(--surface-2)] sm:px-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{project.title}</p>
-                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                      Due {formatDate(project.dueDate)} · {project.progress ?? 0}% complete
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <StatusBadge status={project.status} />
-                    <PriorityBadge priority={project.priority} />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Recent Activity */}
-        <div
-          className="card-elevated rounded-2xl border p-6 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <div
-            className="mb-4 flex items-center gap-3 border-b pb-3.5"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-            >
-              <ActivityIcon className="h-4 w-4" />
+        <div className="card-elevated rounded-[20px] border p-6 shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+          <div className="mb-4 flex items-center justify-between border-b pb-3.5" style={{ borderColor: 'var(--border)' }}>
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                <ActivityIcon className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold">Recent Activity</h2>
+                <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                  Live agency timeline
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-display text-base font-bold">Recent Activity</h2>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                Live workspace timeline
-              </p>
-            </div>
+            <Link to="/activity" className="link-underline text-xs font-bold" style={{ color: 'var(--accent)' }}>
+              View all
+            </Link>
           </div>
 
           {!data?.recentActivities?.length ? (
-            <div
-              className="rounded-xl border border-dashed p-6 text-center"
-              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}
-            >
+            <div className="rounded-xl border border-dashed p-6 text-center" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border-strong)' }}>
               <p className="text-sm font-medium" style={{ color: 'var(--muted)' }}>
-                Activity appears here as your team updates projects, tasks, and comments.
+                Activity appears here as your team updates campaigns, deliverables, and comments.
               </p>
             </div>
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-              {data.recentActivities.map((item) => {
+              {data.recentActivities.slice(0, 7).map((item) => {
                 const meta = ACTION_TOKEN_MAP[item.action] || ACTION_TOKEN_MAP.updated;
-                const canLink = item.action !== 'deleted' && item.projectId;
                 const actorName = item.userId?.name || 'Team member';
-
                 return (
                   <div key={item._id} className="flex items-start justify-between gap-3 py-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <Avatar
-                        name={actorName}
-                        avatarUrl={item.userId?.avatarUrl}
-                        size="sm"
-                      />
+                      <Avatar name={actorName} avatarUrl={item.userId?.avatarUrl} size="sm" />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-xs font-bold">{actorName}</span>
-                          <span
-                            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
-                            style={{ backgroundColor: meta.bg, color: meta.color }}
-                          >
+                          <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: meta.bg, color: meta.color }}>
                             {meta.text}
                           </span>
-                          {canLink ? (
-                            <Link
-                              to={`/records/${item.projectId}`}
-                              className="truncate text-xs font-bold hover:underline"
-                              style={{ color: 'var(--primary)' }}
-                            >
+                          {item.projectId ? (
+                            <Link to={`/records/${item.projectId}`} className="link-underline truncate text-xs font-bold" style={{ color: 'var(--primary)' }}>
                               {item.projectTitle}
                             </Link>
                           ) : (
-                            <span
-                              className="truncate text-xs font-semibold"
-                              style={{ color: 'var(--muted)' }}
-                            >
+                            <span className="truncate text-xs font-semibold" style={{ color: 'var(--muted)' }}>
                               {item.projectTitle}
                             </span>
                           )}
                         </div>
                         {item.details && (
-                          <p
-                            className="mt-0.5 truncate text-xs"
-                            style={{ color: 'var(--muted)' }}
-                          >
+                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted)' }}>
                             {item.details}
                           </p>
                         )}
                       </div>
                     </div>
-                    <span
-                      className="inline-flex shrink-0 items-center gap-1 text-[11px]"
-                      style={{ color: 'var(--muted)' }}
-                    >
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px]" style={{ color: 'var(--muted)' }}>
                       <Clock className="h-3 w-3" />
                       {formatRelativeTime(item.timestamp)}
                     </span>
@@ -1109,116 +1296,49 @@ export function DashboardPage() {
           )}
         </div>
       </div>
-      {/* KPI Card Quick-View Pop-up Modal */}
+
+      {/* KPI Quick-View Pop-up Modal */}
       {selectedKpi && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-md sm:items-center sm:p-4"
           style={{ backgroundColor: 'var(--overlay)' }}
           role="dialog"
           aria-modal="true"
-          aria-label={`${selectedKpi.label} details`}
           onClick={() => setSelectedKpi(null)}
         >
           <div
-            className="w-full max-w-md rounded-t-2xl border p-6 shadow-cardHover sm:rounded-2xl"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
+            className="modal-panel w-full max-w-md rounded-t-2xl border p-6 sm:rounded-2xl"
+            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)', color: 'var(--text)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p
-                  className="text-xs font-bold uppercase tracking-wider"
-                  style={{ color: 'var(--primary)' }}
-                >
-                  Workspace Metric Breakdown
+                <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
+                  Campaign Metric Breakdown
                 </p>
                 <h3 className="mt-0.5 font-display text-xl font-extrabold">
-                  {selectedKpi.label}: {selectedKpi.value}
+                  {selectedKpi.label}: {selectedKpi.value}{selectedKpi.suffix || ''}
                 </h3>
-                <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                  {selectedKpi.subtext}
-                </p>
+                <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>{selectedKpi.subtext}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedKpi(null)}
-                className="min-h-[40px] min-w-[40px] rounded-xl p-2 hover:bg-[var(--surface-2)]"
-                style={{ color: 'var(--muted)' }}
-                aria-label="Close metric popup"
-              >
+              <button type="button" onClick={() => setSelectedKpi(null)} className="min-h-[40px] min-w-[40px] rounded-xl p-2 hover:bg-[var(--surface-2)]" style={{ color: 'var(--muted)' }} aria-label="Close popup">
                 <X className="mx-auto h-4 w-4" />
               </button>
             </div>
-
-            <div className="mt-4 space-y-2 rounded-2xl border p-4" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
-              {selectedKpi.key === 'overdue' && (data?.overdueProjects?.length > 0 ? (
-                data.overdueProjects.map((p) => (
-                  <Link
-                    key={p._id}
-                    to={`/records/${p._id}`}
-                    onClick={() => setSelectedKpi(null)}
-                    className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold hover:bg-[var(--surface)]"
-                  >
-                    <span className="truncate">{p.title}</span>
-                    <span className="font-bold" style={{ color: 'var(--danger)' }}>{p.daysLate}d late</span>
-                  </Link>
-                ))
-              ) : (
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>No overdue projects right now.</p>
-              ))}
-
-              {selectedKpi.key === 'dueSoon' && (data?.dueSoonProjects?.length > 0 ? (
-                data.dueSoonProjects.map((p) => (
-                  <Link
-                    key={p._id}
-                    to={`/records/${p._id}`}
-                    onClick={() => setSelectedKpi(null)}
-                    className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold hover:bg-[var(--surface)]"
-                  >
-                    <span className="truncate">{p.title}</span>
-                    <span style={{ color: 'var(--muted)' }}>{formatDate(p.dueDate)}</span>
-                  </Link>
-                ))
-              ) : (
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>No deadlines in the next 7 days.</p>
-              ))}
-
-              {selectedKpi.key !== 'overdue' && selectedKpi.key !== 'dueSoon' && (
-                <div className="grid grid-cols-2 gap-2">
-                  {PROJECT_STATUSES.map((st) => (
-                    <div
-                      key={st}
-                      className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs"
-                      style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-                    >
-                      <span style={{ color: 'var(--muted)' }}>{st}</span>
-                      <span className="font-display font-bold">{byStatus[st] || 0}</span>
-                    </div>
-                  ))}
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border p-4" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+              {PROJECT_STATUSES.map((st) => (
+                <div key={st} className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+                  <span style={{ color: 'var(--muted)' }}>{st}</span>
+                  <span className="font-display font-bold">{byStatus[st] || 0}</span>
                 </div>
-              )}
+              ))}
             </div>
-
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedKpi(null)}
-                className="min-h-[40px] rounded-xl border px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-2)]"
-                style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}
-              >
+              <button type="button" onClick={() => setSelectedKpi(null)} className="btn-micro min-h-[40px] rounded-xl border px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-2)]" style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}>
                 Close
               </button>
-              <Link
-                to={selectedKpi.to}
-                onClick={() => setSelectedKpi(null)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white"
-                style={{ backgroundColor: 'var(--primary)' }}
-              >
-                Open in Projects
+              <Link to={selectedKpi.to} onClick={() => setSelectedKpi(null)} className="btn-micro inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white" style={{ backgroundColor: 'var(--primary)' }}>
+                Open Campaigns
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

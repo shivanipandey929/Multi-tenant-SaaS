@@ -466,4 +466,131 @@ describe('API, Real Auth, Subtasks, Comments, Notifications, Settings & Isolatio
 
     spy.mockRestore();
   });
+
+  test('Campaign fields, attachments, @mentions, and Socket.IO cross-tenant isolation', async () => {
+    const http = require('http');
+    const { io: ioClient } = require('socket.io-client');
+    const { initSocketServer } = require('../src/realtime/socketServer');
+
+    const orgA = await registerOrg('Pulse Media', 'Maya Admin', 'maya@pulse.io');
+    const orgB = await registerOrg('Orbit Agency', 'Kabir Admin', 'kabir@orbit.io');
+
+    // Add teammate in Org A for @mention test
+    const memberRes = await orgA.agent.post('/api/team').send({
+      name: 'Riya Strategist',
+      email: 'riya@pulse.io',
+      password: 'Password123!',
+      role: ROLES.TENANT_USER,
+    });
+    expect(memberRes.status).toBe(201);
+
+    // Start ephemeral HTTP + Socket.IO server
+    const httpServer = http.createServer(app);
+    initSocketServer(httpServer);
+    await new Promise((resolve) => httpServer.listen(0, resolve));
+    const port = httpServer.address().port;
+
+    const loginA = await orgA.agent.post('/api/auth/login').send({
+      email: 'maya@pulse.io',
+      password: 'Password123!',
+    });
+    const loginB = await orgB.agent.post('/api/auth/login').send({
+      email: 'kabir@orbit.io',
+      password: 'Password123!',
+    });
+    const cookieA = loginA.headers['set-cookie'][0].split(';')[0];
+    const cookieB = loginB.headers['set-cookie'][0].split(';')[0];
+
+    const socketA = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { cookie: cookieA },
+      transports: ['websocket'],
+    });
+    const socketB = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { cookie: cookieB },
+      transports: ['websocket'],
+    });
+
+    await Promise.all([
+      new Promise((resolve, reject) => {
+        socketA.on('connect', resolve);
+        socketA.on('connect_error', reject);
+      }),
+      new Promise((resolve, reject) => {
+        socketB.on('connect', resolve);
+        socketB.on('connect_error', reject);
+      }),
+    ]);
+
+    const orgAEvents = [];
+    const orgBEvents = [];
+    socketA.on('campaign:created', (payload) => orgAEvents.push(payload));
+    socketB.on('campaign:created', (payload) => orgBEvents.push(payload));
+
+    // Create campaign via /api/campaigns with new domain fields
+    const createRes = await orgA.agent.post('/api/campaigns').send({
+      title: 'Diwali Influencer Drop',
+      clientName: 'Aura Cosmetics',
+      channel: 'Instagram',
+      budget: 15000,
+      spent: 18500,
+      goal: '50k reel views',
+      status: 'In Review',
+      priority: 'Critical',
+    });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.data.clientName).toBe('Aura Cosmetics');
+    expect(createRes.body.data.channel).toBe('Instagram');
+    expect(createRes.body.data.budget).toBe(15000);
+    expect(createRes.body.data.spent).toBe(18500);
+
+    const campaignId = createRes.body.data._id;
+
+    // Wait briefly for socket event delivery
+    await new Promise((r) => setTimeout(r, 250));
+    expect(orgAEvents.length).toBe(1);
+    expect(orgAEvents[0].campaign._id).toBe(campaignId);
+    expect(orgBEvents.length).toBe(0);
+
+    // Verify summary aggregations include channel & budget metrics
+    const summaryRes = await orgA.agent.get('/api/workspace/summary?days=7');
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.body.data.totalBudget).toBe(15000);
+    expect(summaryRes.body.data.totalSpent).toBe(18500);
+    expect(summaryRes.body.data.byChannel.Instagram).toBe(1);
+    expect(summaryRes.body.data.overBudgetCampaigns.length).toBe(1);
+
+    // @mention in comment triggers notification for Riya
+    const commentRes = await orgA.agent.post(`/api/campaigns/${campaignId}/comments`).send({
+      body: 'Hey @Riya please review the creative brief!',
+    });
+    expect(commentRes.status).toBe(201);
+
+    const riyaAgent = request.agent(app);
+    await riyaAgent.post('/api/auth/login').send({
+      email: 'riya@pulse.io',
+      password: 'Password123!',
+    });
+    const riyaNotifs = await riyaAgent.get('/api/notifications');
+    expect(riyaNotifs.status).toBe(200);
+    expect(
+      riyaNotifs.body.data.some((n) => n.title.includes('mentioned you'))
+    ).toBe(true);
+
+    // Tenant-scoped attachment upload & cross-tenant 404
+    const uploadRes = await orgA.agent
+      .post(`/api/campaigns/${campaignId}/attachments`)
+      .attach('file', Buffer.from('campaign-brief-content'), 'brief.txt');
+    expect(uploadRes.status).toBe(201);
+    const attachmentId = uploadRes.body.data[0]._id;
+
+    const dlOwn = await orgA.agent.get(`/api/campaigns/${campaignId}/attachments/${attachmentId}`);
+    expect(dlOwn.status).toBe(200);
+
+    const dlCross = await orgB.agent.get(`/api/campaigns/${campaignId}/attachments/${attachmentId}`);
+    expect(dlCross.status).toBe(404);
+
+    socketA.disconnect();
+    socketB.disconnect();
+    await new Promise((resolve) => httpServer.close(resolve));
+  });
 });

@@ -203,8 +203,8 @@ export function SettingsPage() {
                 active ? 'shadow-sm' : 'hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
               }`}
               style={{
-                backgroundColor: active ? 'var(--primary)' : 'transparent',
-                color: active ? 'var(--primary-contrast)' : 'var(--muted)',
+                backgroundColor: active ? 'var(--brand)' : 'transparent',
+                color: active ? 'var(--on-brand)' : 'var(--muted)',
               }}
             >
               <Icon className="h-4 w-4" />
@@ -230,14 +230,22 @@ export function SettingsPage() {
               {
                 id: 'light',
                 title: 'Light Mode',
-                desc: 'Soft lavender canvas with crisp white cards.',
+                desc: 'Crisp white surfaces on soft slate canvas.',
                 icon: Sun,
+                previewBg: '#F1F1F6',
+                previewSurface: '#FFFFFF',
+                previewText: '#282C3F',
+                previewBrand: '#FC8019',
               },
               {
                 id: 'dark',
                 title: 'Dark Mode',
-                desc: 'Deep plum surfaces with high-contrast text.',
+                desc: 'Charcoal slate surfaces with warm orange accents.',
                 icon: Moon,
+                previewBg: '#121316',
+                previewSurface: '#1C1D22',
+                previewText: '#F2F2F5',
+                previewBrand: '#FF9533',
               },
             ].map((option) => {
               const Icon = option.icon;
@@ -247,27 +255,51 @@ export function SettingsPage() {
                   key={option.id}
                   type="button"
                   onClick={() => setThemeChoice(option.id)}
-                  className="flex min-h-[84px] items-start gap-3.5 rounded-2xl border p-4 text-left transition-all hover:bg-[var(--surface-2)]"
+                  className="flex flex-col gap-3 rounded-2xl border p-4 text-left transition-all hover:bg-[var(--surface-2)]"
                   style={{
                     backgroundColor: selected ? 'var(--surface-2)' : 'var(--surface)',
-                    borderColor: selected ? 'var(--accent)' : 'var(--border)',
-                    boxShadow: selected ? '0 0 0 1px var(--accent)' : 'none',
+                    borderColor: selected ? 'var(--brand)' : 'var(--border)',
+                    boxShadow: selected ? '0 0 0 1px var(--brand)' : 'none',
                   }}
                 >
+                  {/* Live Theme Mini Preview */}
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor: selected ? 'var(--accent)' : 'var(--primary-soft)',
-                      color: selected ? 'var(--primary-contrast)' : 'var(--primary)',
-                    }}
+                    className="w-full rounded-xl border p-3"
+                    style={{ backgroundColor: option.previewBg, borderColor: 'rgba(128,128,128,0.2)' }}
                   >
-                    <Icon className="h-5 w-5" />
+                    <div
+                      className="flex items-center justify-between rounded-lg p-2.5 shadow-sm"
+                      style={{ backgroundColor: option.previewSurface }}
+                    >
+                      <div className="space-y-1">
+                        <div className="h-2.5 w-20 rounded-full" style={{ backgroundColor: option.previewText }} />
+                        <div className="h-2 w-12 rounded-full opacity-50" style={{ backgroundColor: option.previewText }} />
+                      </div>
+                      <span
+                        className="rounded-full px-2.5 py-1 text-[10px] font-bold"
+                        style={{ backgroundColor: option.previewBrand, color: '#FFFFFF' }}
+                      >
+                        Live
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-display text-sm font-bold">{option.title}</p>
-                    <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-                      {option.desc}
-                    </p>
+
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: selected ? 'var(--brand)' : 'var(--brand-soft)',
+                        color: selected ? 'var(--on-brand)' : 'var(--brand)',
+                      }}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-display text-sm font-bold">{option.title}</p>
+                      <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
+                        {option.desc}
+                      </p>
+                    </div>
                   </div>
                 </button>
               );

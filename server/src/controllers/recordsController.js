@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const Project = require('../models/Project');
 const User = require('../models/User');
@@ -10,6 +12,7 @@ const { escapeRegex } = require('../utils/regex');
 const { canModifyRecord } = require('../utils/permissions');
 const { createNotification } = require('../utils/notificationHelper');
 const { withTransaction } = require('../utils/transaction');
+const { emitTenantEvent } = require('../realtime/socketServer');
 const {
   createRecordSchema,
   replaceRecordSchema,
@@ -66,13 +69,17 @@ function buildRecordFilter(query, reqUser) {
   filter.isArchived = query.archived === 'true' ? true : { $ne: true };
 
   if (query.search) {
-    filter.title = { $regex: escapeRegex(query.search), $options: 'i' };
+    const regex = { $regex: escapeRegex(query.search), $options: 'i' };
+    filter.$or = [{ title: regex }, { clientName: regex }];
   }
   if (query.status) {
     filter.status = query.status;
   }
   if (query.priority) {
     filter.priority = query.priority;
+  }
+  if (query.channel) {
+    filter.channel = query.channel;
   }
   if (query.tag) {
     filter.tags = query.tag;
@@ -99,14 +106,22 @@ function buildRecordFilter(query, reqUser) {
 
   if (query.quickFilter === 'mine') {
     const uid = new mongoose.Types.ObjectId(reqUser.userId);
-    filter.$or = [{ assignedTo: uid }, { createdBy: uid }];
+    const mineOr = [{ assignedTo: uid }, { createdBy: uid }];
+    if (filter.$or) {
+      filter.$and = [{ $or: filter.$or }, { $or: mineOr }];
+      delete filter.$or;
+    } else {
+      filter.$or = mineOr;
+    }
   } else if (query.quickFilter === 'overdue') {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     filter.status = { $ne: 'Completed' };
     filter.dueDate = { $ne: null, $lt: startOfToday };
   } else if (query.quickFilter === 'high_priority') {
-    filter.priority = 'High';
+    filter.priority = { $in: ['High', 'Critical'] };
+  } else if (query.quickFilter === 'over_budget') {
+    filter.$expr = { $and: [{ $gt: ['$budget', 0] }, { $gt: ['$spent', '$budget'] }] };
   }
 
   return filter;
@@ -171,29 +186,39 @@ async function exportRecordsCsv(req, res, next) {
       .lean();
 
     const headers = [
-      'Title',
+      'Campaign',
+      'Client',
+      'Channel',
       'Status',
       'Priority',
+      'Budget',
+      'Spent',
       'Progress (%)',
       'Tags',
       'Assignee',
       'Start Date',
       'Due Date',
       'Estimated Hours',
+      'Goal',
       'Created By',
       'Updated At',
     ];
 
     const rows = records.map((r) => [
       escapeCsvCell(r.title),
+      escapeCsvCell(r.clientName || ''),
+      escapeCsvCell(r.channel || 'Instagram'),
       escapeCsvCell(r.status),
       escapeCsvCell(r.priority),
+      escapeCsvCell(r.budget ?? 0),
+      escapeCsvCell(r.spent ?? 0),
       escapeCsvCell(r.progress ?? 0),
       escapeCsvCell((r.tags || []).join('; ')),
       escapeCsvCell(r.assignedTo?.name || 'Unassigned'),
       escapeCsvCell(r.startDate ? new Date(r.startDate).toISOString().slice(0, 10) : ''),
       escapeCsvCell(r.dueDate ? new Date(r.dueDate).toISOString().slice(0, 10) : ''),
       escapeCsvCell(r.estimatedHours ?? ''),
+      escapeCsvCell(r.goal || ''),
       escapeCsvCell(r.createdBy?.name || ''),
       escapeCsvCell(r.updatedAt ? new Date(r.updatedAt).toISOString() : ''),
     ]);
@@ -201,7 +226,7 @@ async function exportRecordsCsv(req, res, next) {
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="tenantos-projects.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="tenantos-campaigns.csv"');
     return res.send(csvContent);
   } catch (err) {
     return next(err);
@@ -264,6 +289,12 @@ async function createRecord(req, res, next) {
       .populate('assignedTo', 'name email role avatarUrl')
       .populate('createdBy', 'name email role avatarUrl')
       .lean();
+
+    emitTenantEvent(tenantId, 'campaign:created', {
+      campaign: populated,
+      actorName: req.user.name,
+      message: `${req.user.name} created campaign "${populated.title}"`,
+    });
 
     return res.status(201).json({ data: populated });
   } catch (err) {
@@ -383,6 +414,16 @@ async function applyProjectUpdate(existing, validated, reqUser) {
     return doc;
   });
 
+  const statusChanged = Boolean(validated.status && validated.status !== previousStatus);
+  emitTenantEvent(tenantId, statusChanged ? 'campaign:status_changed' : 'campaign:updated', {
+    campaign: updated,
+    actorName: reqUser.name,
+    previousStatus,
+    message: statusChanged
+      ? `${reqUser.name} moved "${updated.title}" to ${updated.status}`
+      : `${reqUser.name} updated "${updated.title}"`,
+  });
+
   return updated;
 }
 
@@ -490,8 +531,15 @@ async function deleteRecord(req, res, next) {
       );
     });
 
+    emitTenantEvent(tenantId, 'campaign:archived', {
+      campaignId: id,
+      title: existing.title,
+      actorName: req.user.name,
+      message: `${req.user.name} archived "${existing.title}"`,
+    });
+
     return res.json({
-      message: 'Project moved to archive',
+      message: 'Campaign moved to archive',
       archivedId: id,
     });
   } catch (err) {
@@ -545,6 +593,12 @@ async function restoreRecord(req, res, next) {
       );
 
       return doc;
+    });
+
+    emitTenantEvent(tenantId, 'campaign:restored', {
+      campaign: restored,
+      actorName: req.user.name,
+      message: `${req.user.name} restored "${restored.title}"`,
     });
 
     return res.json({ data: restored });
@@ -772,6 +826,144 @@ async function listRecordActivities(req, res, next) {
   }
 }
 
+function getAttachmentsDir(tenantId, projectId) {
+  return path.resolve(__dirname, '../../uploads/attachments', String(tenantId), String(projectId));
+}
+
+async function uploadAttachment(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      throw new AppError(400, 'Invalid campaign ID', 'INVALID_ID');
+    }
+
+    const tenantId = req.user.tenantId;
+    const project = await Project.findOne({ _id: id, tenantId });
+    if (!project) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      throw new AppError(404, 'Campaign not found', 'NOT_FOUND');
+    }
+
+    if (!canModifyRecord(req.user, project, 'edit')) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      throw new AppError(403, 'You do not have permission to upload attachments', 'FORBIDDEN');
+    }
+
+    if (!req.file) {
+      throw new AppError(400, 'Please choose a file to upload (max 5MB)', 'FILE_REQUIRED');
+    }
+
+    const attachment = {
+      originalName: req.file.originalname.slice(0, 200),
+      filename: req.file.filename,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      uploadedBy: req.user.userId,
+      createdAt: new Date(),
+    };
+
+    const updated = await Project.findOneAndUpdate(
+      { _id: id, tenantId },
+      { $push: { attachments: attachment } },
+      { new: true }
+    )
+      .populate('assignedTo', 'name email role avatarUrl')
+      .populate('createdBy', 'name email role avatarUrl')
+      .lean();
+
+    await recordActivity({
+      tenantId,
+      userId: req.user.userId,
+      action: 'updated',
+      projectId: project._id,
+      projectTitle: project.title,
+      details: `Attached "${attachment.originalName}"`,
+    });
+
+    emitTenantEvent(tenantId, 'campaign:updated', {
+      campaign: updated,
+      actorName: req.user.name,
+      message: `${req.user.name} attached "${attachment.originalName}" to "${project.title}"`,
+    });
+
+    return res.status(201).json({ data: updated.attachments });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function downloadAttachment(req, res, next) {
+  try {
+    const { id, attachmentId } = req.params;
+    if (!isValidObjectId(id) || !isValidObjectId(attachmentId)) {
+      throw new AppError(400, 'Invalid identifier', 'INVALID_ID');
+    }
+
+    const tenantId = req.user.tenantId;
+    const project = await Project.findOne({ _id: id, tenantId }).select('attachments').lean();
+    if (!project) {
+      throw new AppError(404, 'Campaign not found', 'NOT_FOUND');
+    }
+
+    const item = (project.attachments || []).find((a) => String(a._id) === String(attachmentId));
+    if (!item) {
+      throw new AppError(404, 'Attachment not found', 'NOT_FOUND');
+    }
+
+    const filePath = path.join(getAttachmentsDir(tenantId, id), path.basename(item.filename));
+    if (!fs.existsSync(filePath)) {
+      throw new AppError(404, 'Attachment file missing', 'NOT_FOUND');
+    }
+
+    res.setHeader('Content-Type', item.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(item.originalName)}"`);
+    return res.sendFile(filePath);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function deleteAttachment(req, res, next) {
+  try {
+    const { id, attachmentId } = req.params;
+    if (!isValidObjectId(id) || !isValidObjectId(attachmentId)) {
+      throw new AppError(400, 'Invalid identifier', 'INVALID_ID');
+    }
+
+    const tenantId = req.user.tenantId;
+    const project = await Project.findOne({ _id: id, tenantId });
+    if (!project) {
+      throw new AppError(404, 'Campaign not found', 'NOT_FOUND');
+    }
+
+    if (!canModifyRecord(req.user, project, 'edit')) {
+      throw new AppError(403, 'You do not have permission to remove attachments', 'FORBIDDEN');
+    }
+
+    const item = (project.attachments || []).find((a) => String(a._id) === String(attachmentId));
+    if (!item) {
+      throw new AppError(404, 'Attachment not found', 'NOT_FOUND');
+    }
+
+    const filePath = path.join(getAttachmentsDir(tenantId, id), path.basename(item.filename));
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+
+    const updated = await Project.findOneAndUpdate(
+      { _id: id, tenantId },
+      { $pull: { attachments: { _id: attachmentId } } },
+      { new: true }
+    )
+      .select('attachments')
+      .lean();
+
+    return res.json({ data: updated.attachments });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   listRecords,
   exportRecordsCsv,
@@ -785,4 +977,7 @@ module.exports = {
   permanentDeleteRecord,
   bulkRecordsAction,
   listRecordActivities,
+  uploadAttachment,
+  downloadAttachment,
+  deleteAttachment,
 };

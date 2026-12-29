@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { PROJECT_STATUSES, PROJECT_PRIORITIES } = require('../constants/project');
+const { PROJECT_STATUSES, PROJECT_PRIORITIES, CAMPAIGN_CHANNELS } = require('../constants/project');
 const { tenantIsolationPlugin } = require('../plugins/tenantIsolation');
 
 const projectSchema = new mongoose.Schema(
@@ -16,6 +16,36 @@ const projectSchema = new mongoose.Schema(
       trim: true,
       minlength: 2,
       maxlength: 140,
+    },
+    clientName: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
+    channel: {
+      type: String,
+      enum: CAMPAIGN_CHANNELS,
+      default: 'Instagram',
+      required: true,
+    },
+    budget: {
+      type: Number,
+      min: 0,
+      max: 100000000,
+      default: 0,
+    },
+    spent: {
+      type: Number,
+      min: 0,
+      max: 100000000,
+      default: 0,
+    },
+    goal: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
     },
     description: {
       type: String,
@@ -87,6 +117,16 @@ const projectSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    attachments: [
+      {
+        originalName: { type: String, required: true, trim: true, maxlength: 200 },
+        filename: { type: String, required: true },
+        mimeType: { type: String, required: true },
+        size: { type: Number, required: true, min: 1 },
+        uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
     timestamps: true,
@@ -94,6 +134,7 @@ const projectSchema = new mongoose.Schema(
 );
 
 projectSchema.index({ tenantId: 1, status: 1 });
+projectSchema.index({ tenantId: 1, channel: 1 });
 projectSchema.index({ tenantId: 1, dueDate: 1 });
 projectSchema.index({ tenantId: 1, assignedTo: 1 });
 projectSchema.index({ tenantId: 1, isArchived: 1, createdAt: -1 });

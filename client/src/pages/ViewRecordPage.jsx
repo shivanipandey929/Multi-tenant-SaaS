@@ -19,11 +19,15 @@ import {
   Trash2,
   UserCheck,
   UserCircle2,
+  Paperclip,
+  Download,
+  DollarSign,
   X,
 } from 'lucide-react';
 import {
   createComment,
   createTask,
+  deleteCampaignAttachment,
   deleteComment,
   deleteRecord,
   deleteTask,
@@ -32,10 +36,12 @@ import {
   fetchRecordById,
   fetchTasks,
   fetchWorkspaceMembers,
+  getAttachmentUrl,
   updateComment,
   updateProjectStatus,
   updateRecord,
   updateTask,
+  uploadCampaignAttachment,
 } from '../api/workspaceApi';
 import { PROJECT_PRIORITIES, PROJECT_STATUSES } from '../constants/project';
 import { triggerCompletionCelebration } from '../utils/celebrate';
@@ -43,7 +49,7 @@ import { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Avatar } from '../components/Avatar';
-import { DueBadge, PriorityBadge, StatusBadge, TagChip } from '../components/Badge';
+import { ChannelBadge, DueBadge, PriorityBadge, StatusBadge, TagChip } from '../components/Badge';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { EmptyCommentsIllustration, EmptyTasksIllustration } from '../components/Illustrations';
 import { formatDate, formatDateTime, formatRelativeTime } from '../utils/format';
@@ -51,9 +57,10 @@ import { usePageTitle } from '../utils/usePageTitle';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'tasks', label: 'Tasks' },
+  { id: 'tasks', label: 'Deliverables' },
   { id: 'comments', label: 'Comments' },
   { id: 'activity', label: 'Activity' },
+  { id: 'budget', label: 'Budget' },
 ];
 
 export function ViewRecordPage() {
@@ -74,6 +81,7 @@ export function ViewRecordPage() {
   const [newComment, setNewComment] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentBody, setEditingCommentBody] = useState('');
+  const [spentDraft, setSpentDraft] = useState('');
 
   const recordQuery = useQuery({
     queryKey: ['record', tenant?._id, id],
@@ -110,11 +118,13 @@ export function ViewRecordPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deleteRecord(id),
     onSuccess: () => {
+      navigate('/records');
+      queryClient.removeQueries({ queryKey: ['record', tenant?._id, id] });
+      queryClient.removeQueries({ queryKey: ['record-activities', tenant?._id, id] });
       queryClient.invalidateQueries({ queryKey: ['records'] });
       queryClient.invalidateQueries({ queryKey: ['workspace-summary'] });
       queryClient.invalidateQueries({ queryKey: ['my-work'] });
-      showToast('Project moved to archive');
-      navigate('/records');
+      showToast('Campaign moved to archive');
     },
     onError: (err) => showToast(extractErrorMessage(err, 'Failed to archive project'), 'error'),
   });
@@ -236,6 +246,25 @@ export function ViewRecordPage() {
       showToast('Comment deleted');
     },
     onError: (err) => showToast(extractErrorMessage(err, 'Failed to delete comment'), 'error'),
+  });
+
+  const uploadAttachmentMutation = useMutation({
+    mutationFn: (file) => uploadCampaignAttachment(id, file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['record', tenant?._id, id] });
+      queryClient.invalidateQueries({ queryKey: ['project-activities', tenant?._id, id] });
+      showToast('Attachment uploaded');
+    },
+    onError: (err) => showToast(extractErrorMessage(err, 'Failed to upload attachment'), 'error'),
+  });
+
+  const deleteAttachmentMutation = useMutation({
+    mutationFn: (attachmentId) => deleteCampaignAttachment(id, attachmentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['record', tenant?._id, id] });
+      showToast('Attachment removed');
+    },
+    onError: (err) => showToast(extractErrorMessage(err, 'Failed to remove attachment'), 'error'),
   });
 
   if (recordQuery.isLoading) {
@@ -402,6 +431,7 @@ export function ViewRecordPage() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ChannelBadge channel={record.channel || 'Instagram'} />
             <DueBadge dueDate={record.dueDate} status={record.status} />
             {allowEdit ? (
               <>
@@ -511,15 +541,39 @@ export function ViewRecordPage() {
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="mt-6 space-y-6">
+            {(record.clientName || record.goal) && (
+              <div
+                className="grid grid-cols-1 gap-4 rounded-2xl border p-4 sm:grid-cols-2"
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+              >
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                    Client
+                  </p>
+                  <p className="mt-1 text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
+                    {record.clientName || 'Internal Brand'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                    Campaign Goal
+                  </p>
+                  <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                    {record.goal || 'No KPI goal specified'}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div>
               <h2
                 className="text-xs font-bold uppercase tracking-wider"
                 style={{ color: 'var(--muted)' }}
               >
-                Description
+                Campaign Brief
               </h2>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
-                {record.description || 'No description provided for this project.'}
+                {record.description || 'No brief provided for this campaign.'}
               </p>
             </div>
 
@@ -593,6 +647,83 @@ export function ViewRecordPage() {
                 );
               })}
             </dl>
+
+            {/* Attachments (5MB max, tenant-scoped) */}
+            <div className="border-t pt-5" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                  <Paperclip className="h-3.5 w-3.5" />
+                  Creative Assets &amp; Briefs ({record.attachments?.length || 0})
+                </h2>
+                {allowEdit && (
+                  <label className="btn-micro inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:bg-[var(--surface-2)]" style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}>
+                    <Plus className="h-3.5 w-3.5" />
+                    {uploadAttachmentMutation.isPending ? 'Uploading...' : 'Attach File (max 5MB)'}
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept=".png,.jpg,.jpeg,.webp,.pdf,.csv,.txt"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToast('File must be 5MB or smaller', 'error');
+                          return;
+                        }
+                        uploadAttachmentMutation.mutate(file);
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+
+              {(record.attachments || []).length === 0 ? (
+                <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>
+                  No creative briefs or assets attached yet.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  {(record.attachments || []).map((att) => (
+                    <div
+                      key={att._id}
+                      className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs"
+                      style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-bold">{att.originalName}</p>
+                        <p style={{ color: 'var(--muted)' }}>
+                          {Math.max(1, Math.round(att.size / 1024))} KB
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={getAttachmentUrl(record._id, att._id)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 font-bold hover:bg-[var(--surface)]"
+                          style={{ borderColor: 'var(--border-strong)', color: 'var(--primary)' }}
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Open
+                        </a>
+                        {allowEdit && (
+                          <button
+                            type="button"
+                            onClick={() => deleteAttachmentMutation.mutate(att._id)}
+                            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg hover:bg-[var(--danger-soft)]"
+                            style={{ color: 'var(--danger)' }}
+                            aria-label={`Remove ${att.originalName}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -615,12 +746,12 @@ export function ViewRecordPage() {
                   type="text"
                   value={newTaskTitle}
                   onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Add a subtask..."
+                  placeholder="Add a deliverable..."
                   className="min-h-[44px] flex-1 rounded-xl border px-3.5 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
                   style={fieldStyle}
                 />
                 <select
-                  aria-label="Subtask assignee"
+                  aria-label="Deliverable assignee"
                   value={newTaskAssignee}
                   onChange={(e) => setNewTaskAssignee(e.target.value)}
                   className="min-h-[44px] rounded-xl border px-3 py-2.5 text-base focus:outline-none sm:text-sm"
@@ -730,13 +861,35 @@ export function ViewRecordPage() {
                 if (!newComment.trim()) return;
                 addCommentMutation.mutate(newComment.trim());
               }}
-              className="space-y-2"
+              className="space-y-2.5"
             >
+              {members.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--muted)' }}>
+                    @Mention:
+                  </span>
+                  {members.slice(0, 6).map((m) => (
+                    <button
+                      key={m._id}
+                      type="button"
+                      onClick={() =>
+                        setNewComment((prev) =>
+                          `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}@${m.name.split(/\s+/)[0]} `
+                        )
+                      }
+                      className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold hover:bg-[var(--surface-2)]"
+                      style={{ borderColor: 'var(--border)', color: 'var(--primary)' }}
+                    >
+                      @{m.name.split(/\s+/)[0]}
+                    </button>
+                  ))}
+                </div>
+              )}
               <textarea
                 rows={3}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Write a comment or update..."
+                placeholder="Write a comment or @mention a teammate..."
                 className="block w-full rounded-xl border px-3.5 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
                 style={fieldStyle}
               />
@@ -914,14 +1067,120 @@ export function ViewRecordPage() {
             )}
           </div>
         )}
+
+        {/* TAB 5: BUDGET */}
+        {activeTab === 'budget' && (
+          <div className="mt-6 space-y-5">
+            {(() => {
+              const budget = Number(record.budget) || 0;
+              const spent = Number(record.spent) || 0;
+              const remaining = budget - spent;
+              const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
+              const overBudget = budget > 0 && spent > budget;
+              return (
+                <>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                        Allocated Budget
+                      </p>
+                      <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
+                        ${budget.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                        Spent to Date
+                      </p>
+                      <p
+                        className="mt-1 font-display text-2xl font-extrabold tabular-nums"
+                        style={{ color: overBudget ? 'var(--danger)' : 'var(--text-strong)' }}
+                      >
+                        ${spent.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                        {remaining < 0 ? 'Over Budget By' : 'Remaining'}
+                      </p>
+                      <p
+                        className="mt-1 font-display text-2xl font-extrabold tabular-nums"
+                        style={{ color: remaining < 0 ? 'var(--danger)' : 'var(--success)' }}
+                      >
+                        ${Math.abs(remaining).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+                      <span style={{ color: 'var(--muted)' }}>Budget Utilization</span>
+                      <span style={{ color: overBudget ? 'var(--danger)' : 'var(--text-strong)' }}>
+                        {budget > 0 ? `${Math.round((spent / budget) * 100)}%` : 'No budget set'}
+                      </span>
+                    </div>
+                    <div className="h-3 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-2)' }}>
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${pct}%`,
+                          background: overBudget ? 'var(--danger)' : 'var(--brand-gradient)',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {allowEdit && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const val = Number(spentDraft);
+                        if (Number.isNaN(val) || val < 0) return;
+                        inlineUpdateMutation.mutate({ spent: val });
+                      }}
+                      className="flex flex-wrap items-end gap-3 border-t pt-4"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      <div>
+                        <label htmlFor="quick-spent" className="block text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                          Update Spent Amount ($)
+                        </label>
+                        <input
+                          id="quick-spent"
+                          type="number"
+                          min="0"
+                          step="100"
+                          value={spentDraft}
+                          onChange={(e) => setSpentDraft(e.target.value)}
+                          placeholder={String(spent)}
+                          className="mt-1 min-h-[40px] rounded-xl border px-3 py-1.5 text-sm"
+                          style={fieldStyle}
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={inlineUpdateMutation.isPending || spentDraft === ''}
+                        className="btn-micro inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <DollarSign className="h-3.5 w-3.5" />
+                        Save Spend
+                      </button>
+                    </form>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       <ConfirmDeleteModal
         isOpen={confirmOpen}
-        heading="Archive Project"
+        heading="Archive Campaign"
         title={record.title}
         description={`Move "${record.title}" to the archive? An admin can restore it anytime from the Archive page.`}
-        confirmLabel="Archive Project"
+        confirmLabel="Archive Campaign"
         isDeleting={deleteMutation.isPending}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => deleteMutation.mutate()}

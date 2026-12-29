@@ -37,6 +37,8 @@ function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/workspace', workspaceRoutes);
   app.use('/api/projects', projectRoutes);
+  app.use('/api/campaigns', projectRoutes);
+  app.use('/api/projects', projectRoutes);
   app.use('/api/records', projectRoutes);
   app.use('/api/team', teamRoutes);
   app.use('/api/settings', settingsRoutes);

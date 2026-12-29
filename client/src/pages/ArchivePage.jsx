@@ -54,11 +54,11 @@ export function ArchivePage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Archive</h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Soft-deleted projects in{' '}
+          Soft-deleted campaigns in{' '}
           <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
             {tenant?.name}
           </span>
-          . Admins can restore or permanently delete archived projects.
+          . Admins can restore or permanently delete archived campaigns.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export function ArchivePage() {
           <Archive className="mx-auto h-10 w-10" style={{ color: 'var(--muted)' }} />
           <h3 className="mt-3 font-display text-lg font-bold">Archive is empty</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Archived projects will appear here so they can be restored anytime.
+            Archived campaigns will appear here so they can be restored anytime.
           </p>
         </div>
       ) : (

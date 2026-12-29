@@ -26,20 +26,20 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-20 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:bottom-5 sm:px-0"
+        className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:bottom-14 sm:right-5 sm:px-0"
       >
         {toasts.map((toast) => {
           const isError = toast.type === 'error';
           return (
             <div
               key={toast.id}
-              className="toast-card flex items-start gap-3 rounded-2xl border px-4 py-3.5 backdrop-blur-md transition-all"
+              className="toast-card pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-card backdrop-blur-md transition-all"
               style={{
-                backgroundColor: isError ? 'var(--danger-soft)' : 'var(--primary-deep)',
+                backgroundColor: isError ? 'var(--danger-soft)' : 'var(--surface)',
                 borderColor: isError ? 'var(--danger)' : 'var(--border-strong)',
                 borderLeftWidth: '4px',
                 borderLeftColor: isError ? 'var(--danger)' : 'var(--success)',
-                color: isError ? 'var(--danger)' : 'var(--primary-contrast)',
+                color: isError ? 'var(--danger)' : 'var(--text-strong)',
               }}
             >
               {isError ? (
