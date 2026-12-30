@@ -61,7 +61,7 @@ export function ActivityPage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Activity Timeline</h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-          Audit log of project, task, and comment events in{' '}
+          Audit log of campaign, deliverable, and comment events in{' '}
           <span className="font-semibold" style={{ color: 'var(--text-strong)' }}>
             {tenant?.name}
           </span>
@@ -179,7 +179,7 @@ export function ActivityPage() {
           <ActivityIcon className="mx-auto h-10 w-10" style={{ color: 'var(--muted)' }} />
           <h3 className="mt-3 font-display text-lg font-bold">No activity found</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Try adjusting your filters or create a project to generate workspace events.
+            Try adjusting your filters or create a campaign to generate workspace events.
           </p>
         </div>
       ) : (

@@ -30,9 +30,9 @@ export function ArchivePage() {
       queryClient.invalidateQueries({ queryKey: ['records'] });
       queryClient.invalidateQueries({ queryKey: ['workspace-summary'] });
       queryClient.invalidateQueries({ queryKey: ['my-work'] });
-      showToast(`"${restored.title}" restored to Projects`);
+      showToast(`"${restored.title}" restored to Campaigns`);
     },
-    onError: (err) => showToast(extractErrorMessage(err, 'Failed to restore project'), 'error'),
+    onError: (err) => showToast(extractErrorMessage(err, 'Failed to restore campaign'), 'error'),
   });
 
   const permanentDeleteMutation = useMutation({
@@ -41,10 +41,10 @@ export function ArchivePage() {
       queryClient.invalidateQueries({ queryKey: ['records'] });
       queryClient.invalidateQueries({ queryKey: ['workspace-summary'] });
       setRecordToPermanentDelete(null);
-      showToast('Project permanently deleted');
+      showToast('Campaign permanently deleted');
     },
     onError: (err) =>
-      showToast(extractErrorMessage(err, 'Failed to permanently delete project'), 'error'),
+      showToast(extractErrorMessage(err, 'Failed to permanently delete campaign'), 'error'),
   });
 
   const items = archiveQuery.data?.data || [];
@@ -166,7 +166,7 @@ export function ArchivePage() {
 
       <ConfirmDeleteModal
         isOpen={Boolean(recordToPermanentDelete)}
-        heading="Permanently Delete Project"
+        heading="Permanently Delete Campaign"
         title={recordToPermanentDelete?.title || ''}
         description={`This will permanently delete "${recordToPermanentDelete?.title}" along with its tasks and comments. This action cannot be undone.`}
         confirmLabel="Delete Forever"

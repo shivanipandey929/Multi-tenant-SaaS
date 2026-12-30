@@ -71,7 +71,7 @@ export function BoardPage() {
     },
     onError: (err, _vars, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(queryKey, ctx.previous);
-      showToast(extractErrorMessage(err, 'Failed to move project'), 'error');
+      showToast(extractErrorMessage(err, 'Failed to move campaign'), 'error');
     },
   });
 
@@ -215,9 +215,9 @@ export function BoardPage() {
           style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
         >
           <EmptyProjectsIllustration className="mx-auto h-28 w-28" />
-          <h3 className="mt-3 font-display text-lg font-bold">No projects on the board</h3>
+          <h3 className="mt-3 font-display text-lg font-bold">No campaigns on the board</h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-            Create a project or clear your filters to see cards here.
+            Create a campaign or clear your filters to see cards here.
           </p>
         </div>
       ) : (

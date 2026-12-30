@@ -26,11 +26,20 @@
   --on-brand: #171A26;
   --brand-gradient: linear-gradient(135deg, #FC8019 0%, #FF5200 55%, #D93829 100%);
 
-  --sidebar-bg: #FFFFFF;
-  --sidebar-surface: #F7F7FA;
-  --sidebar-border: #E9E9EB;
-  --sidebar-text: #282C3F;
-  --sidebar-muted: #686B78;
+  --sidebar-bg: linear-gradient(180deg, #FC8019 0%, #F26A0D 100%);
+  --sidebar-surface: rgba(255, 255, 255, 0.16);
+  --sidebar-border: rgba(255, 255, 255, 0.22);
+  --sidebar-text: #FFFFFF;
+  --sidebar-muted: rgba(255, 255, 255, 0.8);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.16);
+  --sidebar-active-bg: #FFFFFF;
+  --sidebar-active-text: #C94D00;
+  --sidebar-active-accent: #FC8019;
+  --sidebar-badge-bg: #FFFFFF;
+  --sidebar-badge-text: #C94D00;
+  --sidebar-logo-bg: #FFFFFF;
+  --sidebar-logo-fg: #FC8019;
+  --sidebar-scroll-thumb: rgba(255, 255, 255, 0.34);
 
   --success: #1A6B34;
   --success-soft: rgba(59, 165, 93, 0.14);
@@ -106,11 +115,20 @@
   --on-brand: #121316;
   --brand-gradient: linear-gradient(135deg, #FC8019 0%, #FF5200 55%, #D93829 100%);
 
-  --sidebar-bg: #1C1D22;
-  --sidebar-surface: #25262C;
-  --sidebar-border: #33353D;
+  --sidebar-bg: linear-gradient(180deg, #1A1410 0%, #14100D 100%);
+  --sidebar-surface: rgba(252, 128, 25, 0.14);
+  --sidebar-border: rgba(255, 149, 51, 0.24);
   --sidebar-text: #F2F2F5;
   --sidebar-muted: #A0A3AD;
+  --sidebar-hover-bg: rgba(252, 128, 25, 0.14);
+  --sidebar-active-bg: linear-gradient(135deg, #FC8019 0%, #FF6B1A 100%);
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-active-accent: #FFB833;
+  --sidebar-badge-bg: #FF9533;
+  --sidebar-badge-text: #121316;
+  --sidebar-logo-bg: #FFFFFF;
+  --sidebar-logo-fg: #FC8019;
+  --sidebar-scroll-thumb: rgba(255, 255, 255, 0.22);
 
   --success: #4CC372;
   --success-soft: rgba(59, 165, 93, 0.18);
@@ -208,6 +226,23 @@ body {
 
 .table-row-hover:hover {
   background-color: var(--surface-2);
+}
+
+.sidebar-nav-item {
+  transition: background-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-nav-item:hover {
+  background: var(--sidebar-hover-bg);
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: var(--sidebar-scroll-thumb);
+  border-radius: 9999px;
 }
 
 .brand-gradient-bg {

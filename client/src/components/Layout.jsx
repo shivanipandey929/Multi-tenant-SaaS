@@ -223,15 +223,18 @@ export function Layout() {
               end={item.end}
               title={isRail ? item.label : undefined}
               aria-label={item.label}
-              className={`group relative flex min-h-[42px] items-center gap-3 rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--surface-2)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] ${
+              className={`sidebar-nav-item group relative flex min-h-[42px] items-center gap-3 rounded-full px-3.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] ${
                 isRail ? 'justify-center px-2' : ''
               }`}
               style={({ isActive }) => {
                 const active = isNavItemActive(item, isActive);
                 return {
-                  backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
-                  color: active ? 'var(--brand-text)' : 'var(--sidebar-text)',
-                  fontWeight: active ? 700 : 600,
+                  background: active ? 'var(--sidebar-active-bg)' : 'transparent',
+                  color: active ? 'var(--sidebar-active-text)' : 'var(--sidebar-text)',
+                  fontWeight: 600,
+                  boxShadow: active
+                    ? '0 6px 16px -6px rgba(0, 0, 0, 0.2), inset 3px 0 0 var(--sidebar-active-accent)'
+                    : undefined,
                 };
               }}
             >
@@ -240,7 +243,10 @@ export function Layout() {
               {!isRail && item.badge && (
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+                  style={{
+                    backgroundColor: 'var(--sidebar-badge-bg)',
+                    color: 'var(--sidebar-badge-text)',
+                  }}
                 >
                   {item.badge > 99 ? '99+' : item.badge}
                 </span>
@@ -265,22 +271,31 @@ export function Layout() {
     );
 
     return (
-      <div className="flex h-full flex-col overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-3">
+      <div className="relative flex h-full flex-col overflow-hidden">
+        {/* Subtle top dot pattern highlight */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 w-full opacity-20"
+        >
+          <defs>
+            <pattern id="sidebar-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="currentColor" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#sidebar-dots)" />
+        </svg>
+
+        <div className="sidebar-scroll relative z-10 flex-1 overflow-y-auto p-3">
           <div className="space-y-3">
-            <div className={`flex items-center px-2 pt-1 ${isRail ? 'justify-center' : 'justify-between'}`}>
-              {!isRail && (
-                <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
-                  Navigation
-                </span>
-              )}
+            <div className={`flex items-center px-1.5 pt-1 ${isRail ? 'flex-col gap-2 justify-center' : 'justify-between'}`}>
+              <Wordmark variant="sidebar" compact={isRail} />
               <button
                 type="button"
                 onClick={toggleCollapsed}
                 aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
                 title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition-colors hover:bg-[var(--surface-2)] md:inline-flex"
-                style={{ color: 'var(--muted)' }}
+                className="sidebar-nav-item hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-full md:inline-flex"
+                style={{ color: 'var(--sidebar-text)' }}
               >
                 {isRail ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
@@ -293,15 +308,15 @@ export function Layout() {
           </div>
         </div>
 
-        <div className="shrink-0 border-t p-3" style={{ borderColor: 'var(--sidebar-border)' }}>
+        <div className="relative z-10 shrink-0 border-t p-3" style={{ borderColor: 'var(--sidebar-border)' }}>
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
             title={isRail ? 'Keyboard shortcuts (?)' : undefined}
-            className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--surface-2)] ${
+            className={`sidebar-nav-item flex min-h-[38px] w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
               isRail ? 'justify-center px-2' : ''
             }`}
-            style={{ color: 'var(--sidebar-muted)' }}
+            style={{ color: 'var(--sidebar-text)' }}
           >
             <Keyboard className="h-4 w-4 shrink-0" />
             {!isRail && <span>Keyboard shortcuts (?)</span>}
@@ -588,8 +603,9 @@ export function Layout() {
             collapsed ? 'w-[76px]' : 'w-[248px]'
           }`}
           style={{
-            backgroundColor: 'var(--sidebar-bg)',
+            background: 'var(--sidebar-bg)',
             borderColor: 'var(--sidebar-border)',
+            color: 'var(--sidebar-text)',
           }}
         >
           {renderSidebarContent(false)}
@@ -694,19 +710,23 @@ export function Layout() {
         >
           <div
             className="w-full rounded-t-3xl border-t p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-card"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            style={{
+              background: 'var(--sidebar-bg)',
+              borderColor: 'var(--sidebar-border)',
+              color: 'var(--sidebar-text)',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-base font-bold" style={{ color: 'var(--text-strong)' }}>
+              <h2 className="font-display text-base font-bold" style={{ color: 'var(--sidebar-text)' }}>
                 More Workspace Tools
               </h2>
               <button
                 type="button"
                 onClick={() => setMobileMoreOpen(false)}
                 aria-label="Close menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[var(--surface-2)]"
-                style={{ color: 'var(--muted)' }}
+                className="sidebar-nav-item flex h-10 w-10 items-center justify-center rounded-full"
+                style={{ color: 'var(--sidebar-text)' }}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -727,14 +747,14 @@ export function Layout() {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className="flex min-h-[44px] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold"
+                    className="sidebar-nav-item flex min-h-[44px] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold"
                     style={{
-                      backgroundColor: 'var(--surface-2)',
-                      borderColor: 'var(--border)',
-                      color: 'var(--text)',
+                      backgroundColor: 'var(--sidebar-surface)',
+                      borderColor: 'var(--sidebar-border)',
+                      color: 'var(--sidebar-text)',
                     }}
                   >
-                    <Icon className="h-4 w-4 shrink-0" style={{ color: 'var(--brand)' }} />
+                    <Icon className="h-4 w-4 shrink-0" style={{ color: 'var(--sidebar-text)' }} />
                     {item.label}
                   </NavLink>
                 );

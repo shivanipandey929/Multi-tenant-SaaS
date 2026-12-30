@@ -4,7 +4,18 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Briefcase, Building2, CheckCircle2, Info, Mail, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  Loader2,
+  Lock,
+  Mail,
+  Shield,
+  User,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../api/client';
@@ -18,7 +29,6 @@ const registerSchema = z.object({
     .trim()
     .min(2, 'Organization name must be at least 2 characters')
     .max(100, 'Organization name cannot exceed 100 characters'),
-  industry: z.string().trim().optional().default('Creative Agency'),
   adminName: z
     .string()
     .trim()
@@ -31,10 +41,32 @@ const registerSchema = z.object({
     .max(128, 'Password cannot exceed 128 characters'),
 });
 
-const STEPS = [
-  { id: 1, label: 'Organisation' },
-  { id: 2, label: 'Admin Account' },
-  { id: 3, label: 'Review & Create' },
+const ROLE_CARDS = [
+  {
+    id: 'owner',
+    title: 'Agency Owner / Tenant Admin',
+    desc: 'Create a new organisation and manage your campaigns, team and settings.',
+    icon: Building2,
+    heroLine: 'Launch a dedicated agency workspace with full admin control.',
+    disabled: false,
+  },
+  {
+    id: 'member',
+    title: 'Team Member / Tenant User',
+    desc: 'Your admin adds you to a workspace. Sign in with the credentials they shared.',
+    icon: Users,
+    heroLine: 'Already invited by your admin? Sign in directly to your workspace.',
+    disabled: false,
+  },
+  {
+    id: 'superadmin',
+    title: 'Platform Admin / Super Admin',
+    desc: 'Manages all organisations on the platform.',
+    icon: Shield,
+    heroLine: 'Platform administration is provisioned by invitation only.',
+    disabled: true,
+    badge: 'Invite only',
+  },
 ];
 
 export function RegisterPage() {
@@ -45,48 +77,35 @@ export function RegisterPage() {
   const reduced = useReducedMotion();
 
   const [step, setStep] = useState(1);
+  const [selectedRole, setSelectedRole] = useState('owner');
   const [serverError, setServerError] = useState('');
-  const [showJoinNote, setShowJoinNote] = useState(false);
 
   const {
     register,
     watch,
-    trigger,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       organizationName: '',
-      industry: 'Creative Agency',
       adminName: '',
       email: '',
       password: '',
     },
   });
 
-  const values = watch();
+  const passwordValue = watch('password');
+  const activeRoleCard = ROLE_CARDS.find((c) => c.id === selectedRole) || ROLE_CARDS[0];
+  const heroNote =
+    step === 2
+      ? 'Step 2 of 2: Set up your organisation and first Tenant Admin account.'
+      : activeRoleCard.heroLine;
 
-  const goNext = async () => {
-    setServerError('');
-    if (step === 1) {
-      const ok = await trigger(['organizationName']);
-      if (ok) setStep(2);
-    } else if (step === 2) {
-      const ok = await trigger(['adminName', 'email', 'password']);
-      if (ok) setStep(3);
-    }
-  };
-
-  const onSubmit = async (formValues) => {
+  const onSubmit = async (values) => {
     setServerError('');
     try {
-      const data = await registerOrg({
-        organizationName: formValues.organizationName,
-        adminName: formValues.adminName,
-        email: formValues.email,
-        password: formValues.password,
-      });
+      const data = await registerOrg(values);
       showToast(`Workspace "${data.tenant.name}" created`);
       navigate('/');
     } catch (err) {
@@ -95,66 +114,167 @@ export function RegisterPage() {
   };
 
   const inputClass =
-    'block min-h-[44px] w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-base transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm';
+    'block min-h-[48px] w-full rounded-xl border py-2 pl-10 pr-3.5 text-base transition-all focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm';
 
   return (
     <AuthSplitLayout
-      title="Create your organization"
-      subtitle="Set up an isolated agency workspace in three quick steps."
+      title={step === 1 ? 'Choose how you want to get started' : 'Create your organization'}
+      subtitle={
+        step === 1
+          ? 'Select your role to continue to the right workspace flow.'
+          : 'Creates a new organization workspace and its first Tenant Admin.'
+      }
+      heroNote={heroNote}
     >
-      {/* 3-Step Progress Bar */}
-      <div className="mb-5">
-        <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
-          {STEPS.map((s) => (
-            <span
-              key={s.id}
-              style={{ color: step >= s.id ? 'var(--brand)' : 'var(--muted)' }}
-            >
-              {s.id}. {s.label}
-            </span>
-          ))}
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-2)' }}>
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{
-              width: `${(step / 3) * 100}%`,
-              backgroundColor: 'var(--brand)',
-            }}
-          />
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {serverError && (
-          <div
-            role="alert"
-            className="rounded-xl border px-4 py-3 text-sm font-medium"
-            style={{
-              backgroundColor: 'var(--danger-soft)',
-              borderColor: 'var(--danger)',
-              color: 'var(--danger)',
-            }}
+      <AnimatePresence mode="wait">
+        {step === 1 ? (
+          <motion.div
+            key="role-step"
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="space-y-3"
           >
-            {serverError}
-          </div>
-        )}
+            {ROLE_CARDS.map((card, idx) => {
+              const Icon = card.icon;
+              const isSelected = !card.disabled && selectedRole === card.id;
+              return (
+                <motion.button
+                  key={card.id}
+                  type="button"
+                  disabled={card.disabled}
+                  aria-disabled={card.disabled}
+                  onClick={() => !card.disabled && setSelectedRole(card.id)}
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18, delay: reduced ? 0 : idx * 0.05 }}
+                  whileHover={
+                    card.disabled || reduced
+                      ? undefined
+                      : { y: -3, transition: { type: 'spring', stiffness: 320, damping: 22 } }
+                  }
+                  className={`relative flex w-full items-start gap-3.5 rounded-2xl border p-3.5 text-left transition-all ${
+                    card.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                  }`}
+                  style={{
+                    backgroundColor: isSelected ? 'var(--brand-soft)' : 'var(--surface-2)',
+                    borderColor: isSelected ? 'var(--brand)' : 'var(--border)',
+                    boxShadow: isSelected ? '0 0 0 1px var(--brand), var(--shadow-hover)' : 'none',
+                  }}
+                >
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: isSelected ? 'var(--brand)' : 'var(--surface)',
+                      color: isSelected ? 'var(--on-brand)' : 'var(--brand-text)',
+                    }}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
 
-        <AnimatePresence mode="wait">
-          {step === 1 && (
-            <motion.div
-              key="step1"
-              initial={reduced ? false : { opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduced ? undefined : { opacity: 0, x: -10 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-display text-sm font-bold" style={{ color: 'var(--text-strong)' }}>
+                        {card.title}
+                      </p>
+                      {card.badge ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                          style={{ backgroundColor: 'var(--surface)', color: 'var(--muted)' }}
+                        >
+                          <Lock className="h-2.5 w-2.5" />
+                          {card.badge}
+                        </span>
+                      ) : (
+                        isSelected && (
+                          <span
+                            className="flex h-5 w-5 items-center justify-center rounded-full"
+                            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+                          >
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                      {card.desc}
+                    </p>
+                  </div>
+                </motion.button>
+              );
+            })}
+
+            <div className="pt-1">
+              {selectedRole === 'owner' ? (
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className="btn-micro flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm"
+                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+                >
+                  Continue as Agency Owner
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="btn-micro flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm"
+                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+                >
+                  Go to Sign in
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="form-step"
+            initial={reduced ? false : { opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduced ? undefined : { opacity: 0, x: -10 }}
+            transition={{ duration: 0.18 }}
+          >
+            {/* Progress indicator: Step 2 of 2 */}
+            <div className="mb-3.5">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="inline-flex items-center gap-1 hover:underline"
+                  style={{ color: 'var(--brand-text)' }}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to role selection
+                </button>
+                <span style={{ color: 'var(--muted)' }}>Step 2 of 2</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-2)' }}>
+                <div className="h-full w-full rounded-full" style={{ backgroundColor: 'var(--brand)' }} />
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
+              {serverError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                  style={{
+                    backgroundColor: 'var(--danger-soft)',
+                    borderColor: 'var(--danger)',
+                    color: 'var(--danger)',
+                  }}
+                >
+                  {serverError}
+                </div>
+              )}
+
               <div>
-                <label htmlFor="organizationName" className="block text-sm font-semibold">
+                <label htmlFor="organizationName" className="block text-xs font-bold">
                   Organization Name
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1">
                   <Building2
                     className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                     style={{ color: 'var(--muted)' }}
@@ -173,65 +293,17 @@ export function RegisterPage() {
                   />
                 </div>
                 {errors.organizationName && (
-                  <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                  <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
                     {errors.organizationName.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="industry" className="block text-sm font-semibold">
-                  Agency Focus
+                <label htmlFor="adminName" className="block text-xs font-bold">
+                  Your Name
                 </label>
-                <div className="relative mt-1.5">
-                  <Briefcase
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
-                    style={{ color: 'var(--muted)' }}
-                  />
-                  <select
-                    id="industry"
-                    className={inputClass}
-                    style={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--border-strong)',
-                      color: 'var(--text)',
-                    }}
-                    {...register('industry')}
-                  >
-                    <option value="Creative Agency">Creative Agency</option>
-                    <option value="Performance Marketing">Performance Marketing</option>
-                    <option value="Social Media Studio">Social Media Studio</option>
-                    <option value="Brand & Events">Brand &amp; Events</option>
-                  </select>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={goNext}
-                className="btn-micro flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm"
-                style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
-              >
-                Continue to Admin Account
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </motion.div>
-          )}
-
-          {step === 2 && (
-            <motion.div
-              key="step2"
-              initial={reduced ? false : { opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduced ? undefined : { opacity: 0, x: -10 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
-              <div>
-                <label htmlFor="adminName" className="block text-sm font-semibold">
-                  Admin Full Name
-                </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1">
                   <User
                     className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                     style={{ color: 'var(--muted)' }}
@@ -250,17 +322,17 @@ export function RegisterPage() {
                   />
                 </div>
                 {errors.adminName && (
-                  <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                  <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
                     {errors.adminName.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-semibold">
-                  Admin Email
+                <label htmlFor="email" className="block text-xs font-bold">
+                  Work Email
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1">
                   <Mail
                     className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                     style={{ color: 'var(--muted)' }}
@@ -281,7 +353,7 @@ export function RegisterPage() {
                   />
                 </div>
                 {errors.email && (
-                  <p className="mt-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                  <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
                     {errors.email.message}
                   </p>
                 )}
@@ -293,136 +365,46 @@ export function RegisterPage() {
                 placeholder="Minimum 6 characters"
                 autoComplete="new-password"
                 showStrength
-                valueForStrength={values.password}
+                valueForStrength={passwordValue}
                 error={errors.password?.message}
                 registerProps={register('password')}
               />
 
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="btn-micro flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-bold hover:bg-[var(--surface-2)]"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="btn-micro flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm"
-                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
-                >
-                  Review &amp; Continue
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 3 && (
-            <motion.div
-              key="step3"
-              initial={reduced ? false : { opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduced ? undefined : { opacity: 0, x: -10 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
-              <div
-                className="space-y-2.5 rounded-2xl border p-4 text-sm"
-                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-micro mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm disabled:opacity-50"
+                style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
               >
-                <div className="flex items-center gap-2 font-display font-bold" style={{ color: 'var(--success)' }}>
-                  <CheckCircle2 className="h-4 w-4" />
-                  Ready to launch workspace
-                </div>
-                <div className="flex justify-between gap-2 text-xs">
-                  <span style={{ color: 'var(--muted)' }}>Organization</span>
-                  <span className="font-bold">{values.organizationName}</span>
-                </div>
-                <div className="flex justify-between gap-2 text-xs">
-                  <span style={{ color: 'var(--muted)' }}>Focus</span>
-                  <span className="font-semibold">{values.industry}</span>
-                </div>
-                <div className="flex justify-between gap-2 text-xs">
-                  <span style={{ color: 'var(--muted)' }}>Tenant Admin</span>
-                  <span className="font-bold">{values.adminName}</span>
-                </div>
-                <div className="flex justify-between gap-2 text-xs">
-                  <span style={{ color: 'var(--muted)' }}>Email</span>
-                  <span className="font-semibold">{values.email}</span>
-                </div>
-              </div>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Creating workspace...
+                  </>
+                ) : (
+                  <>
+                    Register Organization
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
 
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  disabled={isSubmitting}
-                  className="btn-micro flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-bold hover:bg-[var(--surface-2)]"
-                  style={{ borderColor: 'var(--border-strong)', color: 'var(--text)' }}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="btn-micro flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
-                  style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
-                >
-                  {isSubmitting ? 'Creating workspace...' : 'Register Organization'}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </form>
+              <p className="text-center text-[11px] font-semibold" style={{ color: 'var(--muted)' }}>
+                Your data stays isolated to your organisation.
+              </p>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div
-        className="mt-5 space-y-3 border-t pt-4 text-center text-sm"
+        className="mt-4 border-t pt-3.5 text-center text-sm"
         style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
       >
-        <div>
-          Already have an account?{' '}
-          <Link to="/login" className="font-bold hover:underline" style={{ color: 'var(--brand-text)' }}>
-            Sign In
-          </Link>
-        </div>
-
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowJoinNote((prev) => !prev)}
-            className="text-xs font-bold hover:underline"
-            style={{ color: 'var(--brand-text)' }}
-          >
-            Join an existing organisation
-          </button>
-          {showJoinNote && (
-            <div
-              className="mt-2 flex items-start gap-2 rounded-xl border p-3 text-left text-xs"
-              style={{
-                backgroundColor: 'var(--surface-2)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)',
-              }}
-            >
-              <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--brand)' }} />
-              <p>
-                Members cannot self-register into another organization. Ask your Tenant Admin to add your email and temporary password from the{' '}
-                <span className="font-bold">Team</span> page, then{' '}
-                <Link to="/login" className="font-bold underline" style={{ color: 'var(--brand)' }}>
-                  sign in here
-                </Link>
-                .
-              </p>
-            </div>
-          )}
-        </div>
+        Already have an account?{' '}
+        <Link to="/login" className="font-bold hover:underline" style={{ color: 'var(--brand-text)' }}>
+          Sign In
+        </Link>
       </div>
     </AuthSplitLayout>
   );

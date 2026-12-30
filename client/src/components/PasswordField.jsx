@@ -43,7 +43,7 @@ export function PasswordField({
           type={visible ? 'text' : 'password'}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          className="block min-h-[44px] w-full rounded-xl border py-2.5 pl-10 pr-12 text-base transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
+          className="block min-h-[48px] w-full rounded-xl border py-2.5 pl-10 pr-12 text-base transition-all focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
           style={{
             backgroundColor: 'var(--surface)',
             borderColor: error ? 'var(--danger)' : 'var(--border-strong)',

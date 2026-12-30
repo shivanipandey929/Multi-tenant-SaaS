@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, CheckCircle2, Mail, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Mail, Send } from 'lucide-react';
 import { forgotPassword } from '../api/workspaceApi';
 import { extractErrorMessage } from '../api/client';
 import { AuthSplitLayout } from '../components/AuthSplitLayout';
@@ -56,8 +56,8 @@ export function ForgotPasswordPage() {
           </p>
           <Link
             to="/login"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
+            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
           >
             <ArrowLeft className="h-4 w-4" />
             Return to Sign In
@@ -93,7 +93,7 @@ export function ForgotPasswordPage() {
                 type="email"
                 inputMode="email"
                 placeholder="you@company.com"
-                className="block min-h-[44px] w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-base focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
+                className="block min-h-[48px] w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-base transition-all focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
                 style={{
                   backgroundColor: 'var(--surface)',
                   borderColor: errors.email ? 'var(--danger)' : 'var(--border-strong)',
@@ -112,10 +112,10 @@ export function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm disabled:opacity-50"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="btn-micro flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
+            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
           >
-            <Send className="h-4 w-4" />
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {isSubmitting ? 'Sending link...' : 'Send Reset Link'}
           </button>
 

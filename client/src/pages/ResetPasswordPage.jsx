@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import { resetPassword } from '../api/workspaceApi';
 import { extractErrorMessage } from '../api/client';
 import { useToast } from '../context/ToastContext';
@@ -65,8 +65,8 @@ export function ResetPasswordPage() {
           </p>
           <Link
             to="/forgot-password"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold"
+            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
           >
             Request New Link
           </Link>
@@ -83,8 +83,8 @@ export function ResetPasswordPage() {
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="min-h-[44px] w-full rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="min-h-[48px] w-full rounded-full px-5 py-2.5 text-sm font-bold"
+            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
           >
             Sign In Now
           </button>
@@ -128,9 +128,10 @@ export function ResetPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="min-h-[44px] w-full rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm disabled:opacity-50"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="btn-micro flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
+            style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
           >
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {isSubmitting ? 'Updating password...' : 'Update Password'}
           </button>
 

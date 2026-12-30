@@ -21,12 +21,20 @@ export function ToastProvider({ children }) {
     [dismissToast]
   );
 
+  const isAuthPage =
+    typeof window !== 'undefined' &&
+    ['/login', '/register', '/forgot-password', '/reset-password'].some((p) =>
+      window.location.pathname.startsWith(p)
+    );
+
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:bottom-14 sm:right-5 sm:px-0"
+        className={`pointer-events-none fixed right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0 ${
+          isAuthPage ? 'top-4 sm:right-20 sm:top-5' : 'bottom-20 sm:bottom-14 sm:right-5'
+        }`}
       >
         {toasts.map((toast) => {
           const isError = toast.type === 'error';

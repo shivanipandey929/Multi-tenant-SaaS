@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight, Loader2, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../api/client';
@@ -79,7 +79,7 @@ export function LoginPage() {
               inputMode="email"
               autoComplete="email"
               placeholder="you@company.com"
-              className="block min-h-[44px] w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-base transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
+              className="block min-h-[48px] w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-base transition-all focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--ring-focus)] sm:text-sm"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: errors.email ? 'var(--danger)' : 'var(--border-strong)',
@@ -126,12 +126,25 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="btn-micro group flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
+          className="btn-micro group flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold shadow-sm disabled:opacity-50"
           style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
         >
-          {isSubmitting ? 'Signing in...' : 'Sign In'}
-          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign In
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </>
+          )}
         </button>
+
+        <p className="text-center text-[11px] font-semibold" style={{ color: 'var(--muted)' }}>
+          Your data stays isolated to your organisation.
+        </p>
       </form>
 
       <div

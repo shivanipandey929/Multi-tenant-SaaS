@@ -1,227 +1,390 @@
-import { Activity, Kanban, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  Activity,
+  Briefcase,
+  Calendar,
+  Code2,
+  Film,
+  Kanban,
+  Megaphone,
+  Moon,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Wordmark } from './Wordmark';
 
-const HIGHLIGHTS = [
-  {
-    icon: ShieldCheck,
-    title: "Every agency's client data stays separate",
-    desc: 'JWT-verified tenant context isolates campaigns, budgets, and creative assets.',
-  },
-  {
-    icon: Kanban,
-    title: 'Multi-channel campaign workflows',
-    desc: 'Plan Instagram, YouTube, Paid Ads, and Email drops on Board, Calendar, or Timeline.',
-  },
-  {
-    icon: Activity,
-    title: 'Real-time Socket.IO collaboration',
-    desc: 'Live presence, @mentions, deliverable progress rings, and instant status updates.',
-  },
+const FEATURE_LINES = [
+  { icon: ShieldCheck, text: 'Strict JWT-isolated agency workspaces' },
+  { icon: Kanban, text: 'Board, Calendar & Timeline campaign workflows' },
+  { icon: Activity, text: 'Real-time Socket.IO presence & live updates' },
 ];
 
-function BrandArtwork() {
+const INDUSTRIES = [
+  { label: 'Marketing agencies', short: 'Marketing', icon: Megaphone },
+  { label: 'Creative studios', short: 'Creative', icon: Palette },
+  { label: 'Media houses', short: 'Media', icon: Film },
+  { label: 'Consulting firms', short: 'Consulting', icon: Briefcase },
+  { label: 'Software teams', short: 'Software', icon: Code2 },
+  { label: 'Event companies', short: 'Events', icon: Sparkles },
+];
+
+function FloatingCardsGrid({ parallax }) {
+  const reduced = useReducedMotion();
+  const px = reduced ? 0 : parallax.x * 6;
+  const py = reduced ? 0 : parallax.y * 6;
+
   return (
     <div
-      className="relative my-3 overflow-hidden rounded-3xl border p-3.5 backdrop-blur-sm"
+      className="mt-3 hidden lg:block"
       style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.12)',
-        borderColor: 'rgba(255, 255, 255, 0.25)',
+        transform: `translate3d(${px}px, ${py}px, 0)`,
+        transition: 'transform 0.25s ease-out',
       }}
+      aria-hidden="true"
     >
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
-        aria-hidden="true"
-      >
-        <defs>
-          <pattern id="auth-grid" width="22" height="22" patternUnits="userSpaceOnUse">
-            <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#FFFFFF" strokeWidth="0.7" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#auth-grid)" />
-      </svg>
+      <div className="grid max-w-xl grid-cols-12 gap-2.5">
+        {/* 1. Campaign Card with Progress Bar */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, -4, 0] }}
+          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+          className="col-span-5 rounded-2xl border p-3 backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderColor: 'rgba(255,255,255,0.24)',
+            color: '#FFFFFF',
+          }}
+        >
+          <div className="flex items-center justify-between text-[10px] font-bold">
+            <span className="rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
+              Instagram
+            </span>
+            <span>Launch</span>
+          </div>
+          <p className="mt-1.5 truncate text-xs font-extrabold">Campaign Drop</p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.22)' }}>
+            <div className="h-full w-4/5 rounded-full bg-white" />
+          </div>
+        </motion.div>
 
-      <svg viewBox="0 0 420 175" fill="none" className="relative z-10 max-h-[165px] w-full" aria-hidden="true">
-        <rect
-          x="18"
-          y="14"
-          width="255"
-          height="146"
-          rx="16"
-          fill="rgba(255,255,255,0.14)"
-          stroke="rgba(255,255,255,0.28)"
-          strokeWidth="1.5"
-        />
-        <rect x="32" y="28" width="68" height="118" rx="10" fill="rgba(255,255,255,0.12)" />
-        <rect x="111" y="28" width="68" height="118" rx="10" fill="rgba(255,255,255,0.12)" />
-        <rect x="190" y="28" width="68" height="118" rx="10" fill="rgba(255,255,255,0.12)" />
+        {/* 2. Chart Card with Animated Bars */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, 4, 0] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="col-span-4 rounded-2xl border p-3 backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderColor: 'rgba(255,255,255,0.24)',
+            color: '#FFFFFF',
+          }}
+        >
+          <span className="text-[10px] font-bold opacity-90">Channel Velocity</span>
+          <div className="mt-2 flex h-7 items-end gap-1.5">
+            {[40, 68, 52, 85, 70, 96].map((h, i) => (
+              <motion.div
+                key={i}
+                animate={reduced ? undefined : { scaleY: [0.85, 1, 0.85] }}
+                transition={{ duration: 2.6 + i * 0.25, repeat: Infinity, ease: 'easeInOut' }}
+                className="flex-1 origin-bottom rounded-t-sm bg-white"
+                style={{ height: `${h}%`, opacity: i === 5 ? 0.95 : 0.6 }}
+              />
+            ))}
+          </div>
+        </motion.div>
 
-        <rect x="38" y="40" width="56" height="28" rx="7" fill="#FFFFFF" />
-        <rect x="44" y="47" width="32" height="5" rx="2.5" fill="#282C3F" />
-        <rect x="44" y="56" width="22" height="4" rx="2" fill="#FC8019" />
+        {/* 3. Calendar Card */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, -3, 0] }}
+          transition={{ duration: 5.1, repeat: Infinity, ease: 'easeInOut' }}
+          className="col-span-3 flex flex-col justify-between rounded-2xl border p-3 backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderColor: 'rgba(255,255,255,0.24)',
+            color: '#FFFFFF',
+          }}
+        >
+          <Calendar className="h-4 w-4 opacity-90" />
+          <div>
+            <p className="text-[11px] font-extrabold">Schedule</p>
+            <p className="text-[10px] opacity-80">Due dates</p>
+          </div>
+        </motion.div>
 
-        <rect x="38" y="76" width="56" height="28" rx="7" fill="rgba(255,255,255,0.85)" />
-        <rect x="44" y="84" width="36" height="5" rx="2.5" fill="#E1306C" />
+        {/* 4. Shield Tenant Isolated Badge */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, 3, 0] }}
+          transition={{ duration: 6.0, repeat: Infinity, ease: 'easeInOut' }}
+          className="col-span-6 flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderColor: 'rgba(255,255,255,0.24)',
+            color: '#FFFFFF',
+          }}
+        >
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span className="truncate text-xs font-extrabold">Tenant Isolated · JWT Scoped</span>
+        </motion.div>
 
-        <rect x="117" y="40" width="56" height="32" rx="7" fill="#FFFFFF" />
-        <rect x="123" y="48" width="38" height="5" rx="2.5" fill="#282C3F" />
-        <rect x="123" y="58" width="26" height="5" rx="2.5" fill="#2F80ED" />
-
-        <rect x="196" y="40" width="56" height="28" rx="7" fill="#FFFFFF" />
-        <rect x="202" y="47" width="30" height="5" rx="2.5" fill="#3BA55D" />
-        <rect x="202" y="57" width="40" height="4" rx="2" fill="#D6D8E0" />
-
-        <g>
-          <rect x="252" y="26" width="148" height="120" rx="18" fill="#FFFFFF" />
-          <path
-            d="M326 42L352 52V73C352 89 341 102 326 108C311 102 300 89 300 73V52L326 42Z"
-            fill="#FFF3E8"
-            stroke="#FC8019"
-            strokeWidth="2.5"
-          />
-          <path
-            d="M316 74L323 81L337 66"
-            stroke="#2B8A49"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <rect x="284" y="118" width="84" height="7" rx="3.5" fill="#282C3F" />
-          <rect x="298" y="130" width="56" height="5" rx="2.5" fill="#D6D8E0" />
-        </g>
-      </svg>
+        {/* 5. Live Team Online Avatars Card */}
+        <motion.div
+          animate={reduced ? undefined : { y: [0, -3, 0] }}
+          transition={{ duration: 5.7, repeat: Infinity, ease: 'easeInOut' }}
+          className="col-span-6 flex items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderColor: 'rgba(255,255,255,0.24)',
+            color: '#FFFFFF',
+          }}
+        >
+          <div className="flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5" />
+            <span className="text-[11px] font-bold">Team online</span>
+          </div>
+          <div className="flex -space-x-1.5">
+            {['AM', 'SP', 'RK'].map((init) => (
+              <span
+                key={init}
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-white/40 text-[9px] font-extrabold"
+                style={{ backgroundColor: 'rgba(255,255,255,0.22)', color: '#FFFFFF' }}
+              >
+                {init}
+              </span>
+            ))}
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 }
 
-export function AuthSplitLayout({ title, subtitle, children }) {
+export function AuthSplitLayout({ title, subtitle, heroNote, children }) {
   const { theme, toggleTheme } = useAuth();
+  const reduced = useReducedMotion();
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [industryIdx, setIndustryIdx] = useState(0);
+  const isDark = theme === 'dark';
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const timer = setInterval(() => {
+      setIndustryIdx((prev) => (prev + 1) % INDUSTRIES.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [reduced]);
+
+  const handleMouseMove = (e) => {
+    if (reduced) return;
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    setParallax({ x: nx, y: ny });
+  };
 
   return (
     <div
-      className="grid min-h-[100dvh] grid-cols-1 lg:grid-cols-12"
-      style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+      onMouseMove={handleMouseMove}
+      className="relative flex min-h-[100dvh] flex-col overflow-x-hidden lg:h-[100dvh] lg:overflow-hidden"
+      style={{
+        background: isDark
+          ? 'linear-gradient(135deg, #14101A 0%, #1E1424 55%, #16111D 100%)'
+          : 'linear-gradient(135deg, #FC8019 0%, #FF5A2C 52%, #D93829 100%)',
+        color: '#FFFFFF',
+      }}
     >
-      {/* Left: Fixed Dark-Orange Gradient Hero Panel (vertically centered, fits 1366x768) */}
-      <section className="auth-hero-panel relative flex flex-col justify-between overflow-hidden px-6 py-5 sm:px-10 lg:col-span-6 lg:py-6 xl:col-span-7">
-        <div
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
-          style={{ backgroundColor: '#FFD166' }}
+      {/* Background Mesh, Dot Grid, Drifting Blobs & Subtle Vignette */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <svg className="absolute inset-0 h-full w-full opacity-[0.12]">
+          <defs>
+            <pattern id="auth-bg-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.1" fill="#FFFFFF" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#auth-bg-dots)" />
+        </svg>
+
+        <motion.div
+          animate={reduced ? undefined : { x: [0, 18, 0], y: [0, -14, 0], scale: [1, 1.08, 1] }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -left-24 -top-24 h-80 w-80 rounded-full blur-3xl"
+          style={{ backgroundColor: '#FFD166', opacity: isDark ? 0.14 : 0.28 }}
         />
-        <div
-          className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full opacity-25 blur-3xl"
-          style={{ backgroundColor: '#FF2E63' }}
+        <motion.div
+          animate={reduced ? undefined : { x: [0, -16, 0], y: [0, 16, 0], scale: [1, 1.1, 1] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-24 right-1/4 h-96 w-96 rounded-full blur-3xl"
+          style={{ backgroundColor: '#FF3D68', opacity: isDark ? 0.18 : 0.25 }}
+        />
+        <motion.div
+          animate={reduced ? undefined : { x: [0, 10, 0], y: [0, 12, 0] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute right-10 top-10 h-64 w-64 rounded-full blur-3xl"
+          style={{ backgroundColor: '#FC8019', opacity: isDark ? 0.18 : 0.2 }}
         />
 
-        <header className="relative z-10 flex items-center justify-between">
+        <div
+          className="absolute inset-0"
+          style={{
+            background: 'radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.22) 100%)',
+          }}
+        />
+      </div>
+
+      {/* Main Content Frame */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between px-5 py-3.5 sm:px-8 lg:min-h-0 lg:px-10 lg:py-4">
+        {/* Always-visible Header */}
+        <header className="flex shrink-0 items-center justify-between">
           <Wordmark light />
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors lg:hidden"
+            aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+            className="flex h-10 w-10 items-center justify-center rounded-full border transition-transform hover:scale-105"
             style={{
               backgroundColor: 'rgba(255,255,255,0.16)',
               borderColor: 'rgba(255,255,255,0.28)',
               color: '#FFFFFF',
             }}
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
         </header>
 
-        <div className="relative z-10 my-auto max-w-xl py-4">
-          <h2
-            className="font-display font-extrabold tracking-tight"
-            style={{
-              color: '#FFFFFF',
-              fontSize: 'clamp(1.375rem, 2.3vw, 2.25rem)',
-              lineHeight: 1.15,
-            }}
-          >
-            Agency campaign workspaces built for modern teams.
-          </h2>
-          <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.92)' }}>
-            Orchestrate client campaigns, deliverables, budgets, and live launches in one isolated workspace.
-          </p>
+        {/* Two Zones */}
+        <div className="my-auto grid grid-cols-1 items-center gap-5 py-2 lg:min-h-0 lg:grid-cols-12 lg:gap-8">
+          {/* Left Zone: Visual Showcase */}
+          <section className="lg:col-span-6 xl:col-span-7">
+            <h2
+              className="font-display font-extrabold tracking-tight"
+              style={{
+                color: '#FFFFFF',
+                fontSize: 'clamp(1.3rem, 2.2vw, 2.1rem)',
+                lineHeight: 1.14,
+              }}
+            >
+              Agency campaign workspaces built for modern teams.
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs sm:text-sm" style={{ color: 'rgba(255,255,255,0.9)' }}>
+              Orchestrate client campaigns, deliverables, budgets, and live launches in one isolated workspace.
+            </p>
 
-          <div className="hidden lg:block">
-            <BrandArtwork />
-          </div>
+            {/* Built For Rotating Industry Ticker + Chips */}
+            <div className="mt-3 hidden lg:block">
+              <div className="flex items-center gap-2 text-xs font-bold" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                <span>Built for teams like</span>
+                <span
+                  className="inline-flex min-w-[165px] items-center overflow-hidden rounded-full px-3 py-0.5 font-extrabold"
+                  style={{ backgroundColor: 'rgba(255,255,255,0.22)', color: '#FFFFFF' }}
+                >
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={INDUSTRIES[industryIdx].label}
+                      initial={reduced ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22 }}
+                    >
+                      {INDUSTRIES[industryIdx].label}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              </div>
 
-          <ul className="mt-3 hidden space-y-2.5 lg:block">
-            {HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.title} className="flex items-start gap-3">
-                  <div
-                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#FFFFFF' }}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold leading-snug" style={{ color: '#FFFFFF' }}>
-                      {item.title}
-                    </p>
-                    <p className="text-xs" style={{ color: 'rgba(255,255,255,0.88)' }}>
-                      {item.desc}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {INDUSTRIES.map((ind, idx) => {
+                  const Icon = ind.icon;
+                  const active = idx === industryIdx;
+                  return (
+                    <span
+                      key={ind.short}
+                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-all duration-300"
+                      style={{
+                        backgroundColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.12)',
+                        borderColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.24)',
+                        color: active ? '#B84A00' : '#FFFFFF',
+                      }}
+                    >
+                      <Icon className="h-3 w-3" />
+                      {ind.short}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
 
-        <footer className="relative z-10 hidden text-xs lg:block" style={{ color: 'rgba(255,255,255,0.8)' }}>
-          TenantOS · Agency Campaign Management &amp; Multi-Tenant SaaS
-        </footer>
-      </section>
-
-      {/* Right: Theme-Aware Form Column */}
-      <main className="relative flex flex-col justify-center px-4 py-6 sm:px-8 lg:col-span-6 xl:col-span-5">
-        <div className="absolute right-6 top-5 hidden lg:block">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="flex h-11 w-11 items-center justify-center rounded-full border transition-colors hover:bg-[var(--surface-2)]"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              color: 'var(--text)',
-            }}
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4" style={{ color: 'var(--warning)' }} />
-            ) : (
-              <Moon className="h-4 w-4" style={{ color: 'var(--brand)' }} />
-            )}
-          </button>
-        </div>
-
-        <div
-          className="mx-auto w-full max-w-[440px] rounded-2xl border p-6 shadow-card sm:p-7"
-          style={{
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
-            color: 'var(--text)',
-          }}
-        >
-          <div className="mb-5">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-strong)' }}>
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
-                {subtitle}
+            {heroNote && (
+              <p
+                className="mt-2.5 inline-block rounded-full px-3 py-0.5 text-[11px] font-bold"
+                style={{ backgroundColor: 'rgba(255,255,255,0.2)', color: '#FFFFFF' }}
+              >
+                {heroNote}
               </p>
             )}
-          </div>
-          {children}
+
+            {/* 3 Short One-Line Features */}
+            <ul className="mt-2.5 hidden space-y-1.5 lg:block">
+              {FEATURE_LINES.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <li key={f.text} className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.94)' }}>
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{f.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <FloatingCardsGrid parallax={parallax} />
+
+            <p className="mt-2.5 hidden text-[11px] font-bold tracking-wide opacity-85 lg:block">
+              Campaigns · Deliverables · Budgets · Live updates
+            </p>
+          </section>
+
+          {/* Right Zone: Glass Card with Thin Gradient Border */}
+          <main className="lg:col-span-6 xl:col-span-5">
+            <div
+              className="mx-auto w-full max-w-[460px] rounded-[24px] p-[1px] shadow-2xl"
+              style={{
+                background: isDark
+                  ? 'linear-gradient(135deg, rgba(255,149,51,0.45), rgba(255,255,255,0.12), rgba(255,61,104,0.35))'
+                  : 'linear-gradient(135deg, rgba(255,255,255,0.75), rgba(255,255,255,0.28), rgba(255,209,102,0.6))',
+              }}
+            >
+              <div
+                className="rounded-[23px] p-5 backdrop-blur-xl sm:p-6 lg:max-h-[calc(100dvh-6.2rem)] lg:overflow-y-auto"
+                style={{
+                  backgroundColor: isDark ? 'rgba(24, 20, 32, 0.92)' : 'rgba(255, 255, 255, 0.95)',
+                  color: 'var(--text)',
+                }}
+              >
+                <div className="mb-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <h1 className="font-display text-xl font-extrabold tracking-tight sm:text-2xl" style={{ color: 'var(--text-strong)' }}>
+                      {title}
+                    </h1>
+                    {subtitle && (
+                      <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--muted)' }}>
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
+                  <div className="shrink-0">
+                    <Wordmark compact />
+                  </div>
+                </div>
+                {children}
+              </div>
+            </div>
+          </main>
         </div>
-      </main>
+
+        <footer className="hidden shrink-0 text-[11px] opacity-80 lg:block">
+          TenantOS · Agency Campaign Management &amp; Multi-Tenant SaaS
+        </footer>
+      </div>
     </div>
   );
 }

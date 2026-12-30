@@ -174,11 +174,11 @@ const DashboardCharts = memo(function DashboardCharts({
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: chartTokens.primary }} />
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#FC8019' }} />
               Created
             </span>
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: chartTokens.accent }} />
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#12B5A6' }} />
               Completed
             </span>
           </div>
@@ -200,12 +200,12 @@ const DashboardCharts = memo(function DashboardCharts({
               >
                 <defs>
                   <linearGradient id="createdGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={chartTokens.primary} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={chartTokens.primary} stopOpacity={0} />
+                    <stop offset="5%" stopColor="#FC8019" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#FC8019" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="completedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={chartTokens.accent} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={chartTokens.accent} stopOpacity={0} />
+                    <stop offset="5%" stopColor="#12B5A6" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="#12B5A6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
@@ -227,7 +227,7 @@ const DashboardCharts = memo(function DashboardCharts({
                   type="monotone"
                   dataKey="created"
                   name="Created"
-                  stroke={chartTokens.primary}
+                  stroke="#FC8019"
                   strokeWidth={2.5}
                   activeDot={{ r: 5 }}
                   fill="url(#createdGrad)"
@@ -236,7 +236,7 @@ const DashboardCharts = memo(function DashboardCharts({
                   type="monotone"
                   dataKey="completed"
                   name="Completed"
-                  stroke={chartTokens.accent}
+                  stroke="#12B5A6"
                   strokeWidth={2.5}
                   activeDot={{ r: 5 }}
                   fill="url(#completedGrad)"
@@ -283,9 +283,10 @@ const DashboardCharts = memo(function DashboardCharts({
                     data={statusChartData}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={52}
-                    outerRadius={78}
-                    paddingAngle={3}
+                    innerRadius={54}
+                    outerRadius={86}
+                    paddingAngle={4}
+                    cornerRadius={6}
                   >
                     {statusChartData.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
@@ -298,19 +299,28 @@ const DashboardCharts = memo(function DashboardCharts({
           )}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {statusChartData.slice(0, 6).map((item) => (
-            <div
-              key={item.name}
-              className="rounded-xl px-2.5 py-1.5 text-center"
-              style={{ backgroundColor: 'var(--surface-2)' }}
-            >
-              <div className="flex items-center justify-center gap-1 text-[10px] font-bold" style={{ color: 'var(--muted)' }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="truncate">{item.name}</span>
+          {statusChartData.slice(0, 6).map((item) => {
+            const total = data?.totalRecords || 0;
+            const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+            return (
+              <div
+                key={item.name}
+                className="rounded-xl px-2.5 py-1.5 text-center"
+                style={{ backgroundColor: 'var(--surface-2)' }}
+              >
+                <div className="flex items-center justify-center gap-1 text-[10px] font-bold" style={{ color: 'var(--muted)' }}>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span className="truncate">{item.name}</span>
+                </div>
+                <p className="font-display text-sm font-extrabold tabular-nums">
+                  {item.value}{' '}
+                  <span className="text-[10px] font-semibold" style={{ color: 'var(--muted)' }}>
+                    ({pct}%)
+                  </span>
+                </p>
               </div>
-              <p className="font-display text-sm font-extrabold tabular-nums">{item.value}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -399,12 +409,22 @@ const DashboardCharts = memo(function DashboardCharts({
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={budgetChartData} margin={{ top: 10, right: 8, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="orangeCoralBar" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#FC8019" />
+                    <stop offset="100%" stopColor="#FF5200" />
+                  </linearGradient>
+                  <linearGradient id="tealEmeraldBar" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#12B5A6" />
+                    <stop offset="100%" stopColor="#3BA55D" />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
                 <XAxis dataKey="shortTitle" tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: 'var(--primary-soft)', radius: 8 }} content={<CustomChartTooltip />} />
-                <Bar dataKey="budget" name="Budget ($)" fill={chartTokens.primary} radius={[8, 8, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="spent" name="Spent ($)" fill={chartTokens.accent} radius={[8, 8, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="budget" name="Budget ($)" fill="url(#orangeCoralBar)" radius={[10, 10, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="spent" name="Spent ($)" fill="url(#tealEmeraldBar)" radius={[10, 10, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -425,11 +445,11 @@ const DashboardCharts = memo(function DashboardCharts({
           </div>
           <div className="flex items-center gap-3 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: chartTokens.primary }} />
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#FC8019' }} />
               Active
             </span>
             <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: chartTokens.completed }} />
+              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: '#12B5A6' }} />
               Completed
             </span>
           </div>
@@ -446,12 +466,18 @@ const DashboardCharts = memo(function DashboardCharts({
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.memberWorkload} margin={{ top: 10, right: 8, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="workloadActiveGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#FC8019" />
+                    <stop offset="100%" stopColor="#FF5200" />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chartTokens.axis }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ fill: 'var(--primary-soft)', radius: 8 }} content={<CustomChartTooltip />} />
-                <Bar dataKey="active" name="Active" stackId="a" fill={chartTokens.primary} maxBarSize={42} />
-                <Bar dataKey="completed" name="Completed" stackId="a" fill={chartTokens.completed} radius={[8, 8, 0, 0]} maxBarSize={42} />
+                <Bar dataKey="active" name="Active" stackId="a" fill="url(#workloadActiveGrad)" maxBarSize={42} />
+                <Bar dataKey="completed" name="Completed" stackId="a" fill="#12B5A6" radius={[10, 10, 0, 0]} maxBarSize={42} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -779,7 +805,7 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="no-scrollbar flex items-center gap-4 overflow-x-auto pb-2">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {CAMPAIGN_CHANNELS.map((ch) => {
             const Icon = CHANNEL_ICONS[ch] || Sparkles;
             const active = selectedChannel === ch;
@@ -789,21 +815,25 @@ export function DashboardPage() {
                 key={ch}
                 type="button"
                 onClick={() => setSelectedChannel((prev) => (prev === ch ? '' : ch))}
-                className="group flex shrink-0 flex-col items-center gap-2 focus:outline-none"
+                className="card-interactive group flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center focus:outline-none"
+                style={{
+                  backgroundColor: active ? 'var(--brand-soft)' : 'var(--surface)',
+                  borderColor: active ? 'var(--brand)' : 'var(--border)',
+                }}
               >
                 <span
-                  className="relative flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-card transition-transform duration-150 group-hover:-translate-y-1"
+                  className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 transition-transform duration-150 group-hover:scale-105"
                   style={{
-                    background: active ? CHANNEL_GRADIENTS[ch] : 'var(--surface)',
+                    background: active ? CHANNEL_GRADIENTS[ch] : 'var(--surface-2)',
                     borderColor: active ? 'var(--brand)' : 'var(--border)',
                     color: active ? '#FFFFFF' : CHANNEL_COLORS[ch],
                   }}
                 >
-                  <Icon className="h-6 w-6" />
+                  <Icon className="h-5 w-5" />
                   <span
-                    className="absolute -bottom-1 -right-1 flex h-6 min-w-[24px] items-center justify-center rounded-full border px-1.5 text-[10px] font-extrabold"
+                    className="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border px-1 text-[10px] font-extrabold"
                     style={{
-                      backgroundColor: active ? 'var(--text-strong)' : 'var(--surface-2)',
+                      backgroundColor: active ? 'var(--text-strong)' : 'var(--surface)',
                       borderColor: 'var(--border)',
                       color: active ? 'var(--surface)' : 'var(--text-strong)',
                     }}
@@ -813,7 +843,7 @@ export function DashboardPage() {
                 </span>
                 <span
                   className="text-xs font-bold"
-                  style={{ color: active ? 'var(--brand)' : 'var(--text)' }}
+                  style={{ color: active ? 'var(--brand-text)' : 'var(--text)' }}
                 >
                   {ch}
                 </span>

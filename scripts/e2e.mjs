@@ -136,14 +136,13 @@ async function run() {
     await assertNoHorizontalOverflow(pageA, 'register-375');
     await pageA.screenshot({ path: path.join(SCREENSHOTS_DIR, 'auth-register-375.png') });
 
-    // 2. Register Org A via 3-step wizard at 1366x768
+    // 2. Register Org A via 2-step role-selection wizard at 1366x768
     await pageA.setViewportSize({ width: 1366, height: 768 });
+    await pageA.getByRole('button', { name: /Continue as Agency Owner/i }).click();
     await pageA.locator('#organizationName').fill(`Acme E2E ${ts}`);
-    await pageA.getByRole('button', { name: /Continue to Admin Account/i }).click();
     await pageA.locator('#adminName').fill('Alice Admin');
     await pageA.locator('#email').fill(orgAEmail);
     await pageA.locator('#password').fill(pass);
-    await pageA.getByRole('button', { name: /Review & Continue/i }).click();
     await pageA.locator('button[type="submit"]').click();
 
     await pageA.waitForURL(`${BASE_URL}/`, { timeout: 15000, waitUntil: 'commit' }).catch(async (err) => {
@@ -262,12 +261,11 @@ async function run() {
     attachErrorListeners(pageB, errors, () => allowExpected404);
 
     await pageB.goto(`${BASE_URL}/register`, { waitUntil: 'networkidle' });
+    await pageB.getByRole('button', { name: /Continue as Agency Owner/i }).click();
     await pageB.locator('#organizationName').fill(`Beta E2E ${ts}`);
-    await pageB.getByRole('button', { name: /Continue to Admin Account/i }).click();
     await pageB.locator('#adminName').fill('Beta Owner');
     await pageB.locator('#email').fill(orgBEmail);
     await pageB.locator('#password').fill(pass);
-    await pageB.getByRole('button', { name: /Review & Continue/i }).click();
     await pageB.locator('button[type="submit"]').click();
     await pageB.waitForURL(`${BASE_URL}/`, { timeout: 15000, waitUntil: 'commit' });
 

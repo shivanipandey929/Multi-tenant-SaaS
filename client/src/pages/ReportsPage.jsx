@@ -276,21 +276,30 @@ export function ReportsPage() {
             className="card-elevated rounded-2xl border p-5 shadow-card"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
-            <h2 className="font-display text-base font-bold">Projects by Status</h2>
+            <h2 className="font-display text-base font-bold">Campaigns by Status</h2>
             <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-              Live distribution of filtered projects across workflow stages.
+              Live distribution of filtered campaigns across workflow stages.
             </p>
             <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
-              <div className="h-56 w-full">
+              <div className="relative h-56 w-full">
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-display text-2xl font-extrabold tabular-nums">
+                    {analytics.totalProjects}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                    Total
+                  </span>
+                </div>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={analytics.statusPie}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={52}
-                      outerRadius={82}
+                      innerRadius={56}
+                      outerRadius={86}
                       paddingAngle={4}
+                      cornerRadius={6}
                     >
                       {analytics.statusPie.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
@@ -332,20 +341,30 @@ export function ReportsPage() {
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <h2 className="font-display text-base font-bold">
-              Estimated Hours & Projects by Priority
+              Estimated Hours &amp; Campaigns by Priority
             </h2>
             <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-              Planned effort (hours) vs project count for each priority tier.
+              Planned effort (hours) vs campaign count for each priority tier.
             </p>
             <div className="mt-4 h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics.priorityBars} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chartTokens.grid} />
-                  <XAxis dataKey="name" tick={{ fill: chartTokens.axis, fontSize: 12 }} />
-                  <YAxis tick={{ fill: chartTokens.axis, fontSize: 12 }} allowDecimals={false} />
+                  <defs>
+                    <linearGradient id="repOrangeCoral" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FC8019" />
+                      <stop offset="100%" stopColor="#FF5200" />
+                    </linearGradient>
+                    <linearGradient id="repTeal" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#12B5A6" />
+                      <stop offset="100%" stopColor="#3BA55D" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartTokens.grid} />
+                  <XAxis dataKey="name" tick={{ fill: chartTokens.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: chartTokens.axis, fontSize: 12 }} allowDecimals={false} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="hours" name="Estimated Hours" radius={[8, 8, 0, 0]} fill="var(--primary)" />
-                  <Bar dataKey="projects" name="Projects" radius={[8, 8, 0, 0]} fill="var(--accent)" />
+                  <Bar dataKey="hours" name="Estimated Hours" radius={[10, 10, 0, 0]} fill="url(#repOrangeCoral)" />
+                  <Bar dataKey="projects" name="Campaigns" radius={[10, 10, 0, 0]} fill="url(#repTeal)" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
