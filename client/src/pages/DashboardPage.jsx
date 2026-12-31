@@ -732,10 +732,10 @@ export function DashboardPage() {
     <div className="space-y-6">
       {/* Greeting + Date Range Selector */}
       <div
-        className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-[20px] border p-6 shadow-card sm:flex-row sm:items-center"
+        className="card-luxury relative flex flex-col justify-between gap-4 overflow-hidden rounded-[20px] border p-6 sm:flex-row sm:items-center sm:p-7"
         style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
+          backgroundColor: 'var(--surface-glass)',
+          borderColor: 'var(--border-luxury)',
         }}
       >
         <div
@@ -805,36 +805,40 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
           {CAMPAIGN_CHANNELS.map((ch) => {
             const Icon = CHANNEL_ICONS[ch] || Sparkles;
             const active = selectedChannel === ch;
             const count = byChannel[ch] || 0;
+            const chColor = CHANNEL_COLORS[ch] || 'var(--brand)';
             return (
               <button
                 key={ch}
                 type="button"
                 onClick={() => setSelectedChannel((prev) => (prev === ch ? '' : ch))}
-                className="card-interactive group flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center focus:outline-none"
+                className="card-luxury card-interactive group flex flex-col items-center justify-center gap-2.5 rounded-2xl border p-4 text-center focus:outline-none"
                 style={{
-                  backgroundColor: active ? 'var(--brand-soft)' : 'var(--surface)',
-                  borderColor: active ? 'var(--brand)' : 'var(--border)',
+                  backgroundColor: active ? 'var(--brand-soft)' : 'var(--surface-glass)',
+                  borderColor: active ? 'var(--brand)' : 'var(--border-luxury)',
                 }}
               >
                 <span
-                  className="relative flex h-12 w-12 items-center justify-center rounded-full border-2 transition-transform duration-150 group-hover:scale-105"
+                  className="relative flex h-12 w-12 items-center justify-center rounded-2xl border transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
                   style={{
                     background: active ? CHANNEL_GRADIENTS[ch] : 'var(--surface-2)',
-                    borderColor: active ? 'var(--brand)' : 'var(--border)',
-                    color: active ? '#FFFFFF' : CHANNEL_COLORS[ch],
+                    borderColor: active ? 'var(--brand)' : 'var(--border-luxury)',
+                    color: active ? '#FFFFFF' : chColor,
+                    boxShadow: active
+                      ? `0 10px 22px -8px ${chColor}88`
+                      : `0 6px 16px -6px ${chColor}44`,
                   }}
                 >
                   <Icon className="h-5 w-5" />
                   <span
-                    className="absolute -bottom-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border px-1 text-[10px] font-extrabold"
+                    className="absolute -bottom-1.5 -right-1.5 flex h-5 min-w-[22px] items-center justify-center rounded-full border px-1.5 text-[10px] font-extrabold shadow-sm"
                     style={{
                       backgroundColor: active ? 'var(--text-strong)' : 'var(--surface)',
-                      borderColor: 'var(--border)',
+                      borderColor: 'var(--border-luxury)',
                       color: active ? 'var(--surface)' : 'var(--text-strong)',
                     }}
                   >
@@ -842,8 +846,8 @@ export function DashboardPage() {
                   </span>
                 </span>
                 <span
-                  className="text-xs font-bold"
-                  style={{ color: active ? 'var(--brand-text)' : 'var(--text)' }}
+                  className="text-xs font-bold tracking-tight"
+                  style={{ color: active ? 'var(--brand-text)' : 'var(--text-strong)' }}
                 >
                   {ch}
                 </span>
@@ -925,8 +929,8 @@ export function DashboardPage() {
       {/* Team Online Story-Style Avatar Rings */}
       {activeTeam.length > 0 && (
         <div
-          className="rounded-[20px] border px-5 py-3.5 shadow-card"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+          className="card-luxury rounded-[20px] border px-6 py-4"
+          style={{ backgroundColor: 'var(--surface-glass)', borderColor: 'var(--border-luxury)' }}
         >
           <div className="flex items-center gap-4 overflow-x-auto pb-1">
             <span className="shrink-0 text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
@@ -961,7 +965,7 @@ export function DashboardPage() {
 
       {/* Onboarding Checklist */}
       {onboarding && !onboarding.isComplete && (
-        <div className="rounded-[20px] border p-6 shadow-card" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}>
+        <div className="card-luxury rounded-[20px] border p-6 sm:p-7" style={{ backgroundColor: 'var(--surface-glass)', borderColor: 'var(--border-luxury)' }}>
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl text-white" style={{ background: 'var(--brand-gradient)' }}>

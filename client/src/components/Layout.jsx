@@ -429,16 +429,17 @@ export function Layout() {
             )}
           </div>
 
-          {/* Center: Large Rounded Global Search */}
+          {/* Center: Large Rounded Global Search with Inner Depth */}
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
             aria-label="Open global search"
-            className="hidden h-11 flex-1 max-w-md items-center justify-between gap-2 rounded-full border px-4 text-sm transition-colors hover:border-[var(--border-strong)] lg:flex"
+            className="hidden h-11 flex-1 max-w-md items-center justify-between gap-2 rounded-full border px-4 text-sm transition-all hover:border-[var(--border-strong)] lg:flex"
             style={{
               backgroundColor: 'var(--surface-2)',
-              borderColor: 'var(--border)',
+              borderColor: 'var(--border-luxury)',
               color: 'var(--muted)',
+              boxShadow: 'var(--shadow-inset-search)',
             }}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
@@ -460,17 +461,20 @@ export function Layout() {
           {/* Right: Live Status, Mobile Search, Notifications, Theme, Profile, CTA */}
           <div className="flex shrink-0 items-center gap-2">
             <span
-              className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold sm:inline-flex"
+              className="hidden items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold sm:inline-flex"
               style={{
                 backgroundColor: connected ? 'var(--success-soft)' : 'var(--surface-2)',
-                borderColor: 'var(--border)',
+                borderColor: 'var(--border-luxury)',
                 color: connected ? 'var(--success)' : 'var(--muted)',
               }}
               title={connected ? 'Socket.IO real-time sync active' : 'Reconnecting'}
             >
               <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: connected ? 'var(--success)' : 'var(--muted)' }}
+                className={`h-2 w-2 rounded-full ${connected ? 'animate-pulse' : ''}`}
+                style={{
+                  backgroundColor: connected ? 'var(--success)' : 'var(--muted)',
+                  boxShadow: connected ? '0 0 0 3px var(--success-soft)' : undefined,
+                }}
               />
               {connected ? 'Live' : 'Sync'}
             </span>
@@ -585,8 +589,7 @@ export function Layout() {
             {location.pathname !== '/records/new' && (
               <NavLink
                 to="/records/new"
-                className="btn-micro hidden min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold shadow-sm sm:inline-flex"
-                style={{ backgroundColor: 'var(--brand)', color: 'var(--on-brand)' }}
+                className="btn-micro cta-glow hidden min-h-[44px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold sm:inline-flex"
               >
                 <Plus className="h-4 w-4" />
                 New Campaign
